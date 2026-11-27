@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "oredeposits:block/copper_deposit"
+    }
+  }
+}

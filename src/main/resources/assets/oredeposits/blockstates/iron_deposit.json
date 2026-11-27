@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "oredeposits:block/iron_deposit"
+    }
+  }
+}

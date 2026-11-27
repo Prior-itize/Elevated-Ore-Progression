@@ -1,0 +1,63 @@
+package com.example.oredeposits.registry;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+import com.example.oredeposits.OreDepositsMod;
+import com.example.oredeposits.deposit.DepositBlock;
+import com.example.oredeposits.drill.DepositDrillBlock;
+import com.example.oredeposits.mineral.Mineral;
+
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModBlocks {
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(OreDepositsMod.MOD_ID);
+
+    /** {@code <mineral>_deposit}: finite. */
+    public static final Map<Mineral, DeferredBlock<DepositBlock>> DEPOSITS = new EnumMap<>(Mineral.class);
+    /** {@code bottomless_<mineral>_deposit}: never depletes, extracts slower. */
+    public static final Map<Mineral, DeferredBlock<DepositBlock>> BOTTOMLESS_DEPOSITS = new EnumMap<>(Mineral.class);
+
+    /** {@code <mineral>_rich_cobblestone}: what the drill extracts. Placeable like cobblestone; crushed into the mineral. */
+    public static final Map<Mineral, DeferredBlock<Block>> RICH_COBBLESTONE = new EnumMap<>(Mineral.class);
+
+    static {
+        for (Mineral mineral : Mineral.values()) {
+            RICH_COBBLESTONE.put(mineral, BLOCKS.registerSimpleBlock(mineral.id() + "_rich_cobblestone",
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.STONE)
+                            .strength(2.0f, 6.0f)
+                            .requiresCorrectToolForDrops()
+                            .sound(SoundType.STONE)));
+            DEPOSITS.put(mineral, BLOCKS.register(mineral.id() + "_deposit",
+                    () -> new DepositBlock(mineral, false, depositProperties(mineral))));
+            BOTTOMLESS_DEPOSITS.put(mineral, BLOCKS.register("bottomless_" + mineral.id() + "_deposit",
+                    () -> new DepositBlock(mineral, true, depositProperties(mineral))));
+        }
+    }
+
+    public static final DeferredBlock<DepositDrillBlock> DEPOSIT_DRILL = BLOCKS.register("deposit_drill",
+            () -> new DepositDrillBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PODZOL)
+                    .strength(2.0f)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()
+                    .pushReaction(PushReaction.NORMAL)));
+
+    private static BlockBehaviour.Properties depositProperties(Mineral mineral) {
+        // Breakable like stone ore, but with empty loot tables nothing drops.
+        return BlockBehaviour.Properties.of()
+                .mapColor(mineral.mapColor())
+                .strength(3.0f, 6.0f)
+                .requiresCorrectToolForDrops()
+                .sound(SoundType.STONE);
+    }
+
+    private ModBlocks() {}
+}

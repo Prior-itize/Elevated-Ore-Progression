@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "oredeposits:iron_rich_cobblestone",
+    "oredeposits:copper_rich_cobblestone",
+    "oredeposits:gold_rich_cobblestone",
+    "oredeposits:andesite_rich_cobblestone",
+    "oredeposits:zinc_rich_cobblestone"
+  ]
+}

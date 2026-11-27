@@ -1,0 +1,122 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "up"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/block_copper"
+      }
+    },
+    {
+      "when": {
+        "facing": "up",
+        "light": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/lava_vents"
+      }
+    },
+    {
+      "when": {
+        "facing": "down"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/block_copper",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "down",
+        "light": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/lava_vents",
+        "x": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/block_copper",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "light": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/lava_vents",
+        "x": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/block_copper",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "light": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/lava_vents",
+        "x": 90,
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/block_copper",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "light": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/lava_vents",
+        "x": 90,
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/block_copper",
+        "x": 90,
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "light": "1|2|3|4|5|6|7|8|9|10|11|12|13|14|15"
+      },
+      "apply": {
+        "model": "oredeposits:block/deposit_drill/lava_vents",
+        "x": 90,
+        "y": 270
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "oredeposits:block/bottomless_gold_deposit"
+    }
+  }
+}

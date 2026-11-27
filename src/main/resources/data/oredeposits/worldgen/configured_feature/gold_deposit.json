@@ -1,0 +1,15 @@
+{
+  "type": "oredeposits:deposit",
+  "config": {
+    "finite_state": {
+      "Name": "oredeposits:gold_deposit"
+    },
+    "bottomless_state": {
+      "Name": "oredeposits:bottomless_gold_deposit"
+    },
+    "chance": 0.04,
+    "bottomless_chance": 0.08,
+    "min_size": 1,
+    "max_size": 1
+  }
+}

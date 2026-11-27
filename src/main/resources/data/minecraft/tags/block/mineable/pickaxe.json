@@ -1,0 +1,21 @@
+{
+  "replace": false,
+  "values": [
+    "oredeposits:iron_deposit",
+    "oredeposits:bottomless_iron_deposit",
+    "oredeposits:copper_deposit",
+    "oredeposits:bottomless_copper_deposit",
+    "oredeposits:gold_deposit",
+    "oredeposits:bottomless_gold_deposit",
+    "oredeposits:andesite_deposit",
+    "oredeposits:bottomless_andesite_deposit",
+    "oredeposits:zinc_deposit",
+    "oredeposits:bottomless_zinc_deposit",
+    "oredeposits:deposit_drill",
+    "oredeposits:iron_rich_cobblestone",
+    "oredeposits:copper_rich_cobblestone",
+    "oredeposits:gold_rich_cobblestone",
+    "oredeposits:andesite_rich_cobblestone",
+    "oredeposits:zinc_rich_cobblestone"
+  ]
+}

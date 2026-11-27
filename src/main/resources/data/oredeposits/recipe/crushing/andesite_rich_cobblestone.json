@@ -1,0 +1,15 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "item": "oredeposits:andesite_rich_cobblestone"
+    }
+  ],
+  "processing_time": 250,
+  "results": [
+    {
+      "id": "minecraft:andesite",
+      "count": 2
+    }
+  ]
+}

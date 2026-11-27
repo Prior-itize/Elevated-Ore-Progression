@@ -1,0 +1,97 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "create:copper_sheet"
+  },
+  "loops": 3,
+  "results": [
+    {
+      "id": "oredeposits:bore_mechanism",
+      "chance": 85.0
+    },
+    {
+      "id": "create:copper_nugget",
+      "chance": 5.0
+    },
+    {
+      "id": "create:cogwheel",
+      "chance": 4.0
+    },
+    {
+      "id": "create:powdered_obsidian",
+      "chance": 3.0
+    },
+    {
+      "id": "create:shaft",
+      "chance": 3.0
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_bore_mechanism"
+        },
+        {
+          "item": "create:cogwheel"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_bore_mechanism"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_bore_mechanism"
+        },
+        {
+          "item": "create:powdered_obsidian"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_bore_mechanism"
+        }
+      ]
+    },
+    {
+      "type": "create:filling",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_bore_mechanism"
+        },
+        {
+          "type": "neoforge:single",
+          "amount": 250,
+          "fluid": "minecraft:lava"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_bore_mechanism"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_bore_mechanism"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_bore_mechanism"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "oredeposits:incomplete_bore_mechanism"
+  }
+}

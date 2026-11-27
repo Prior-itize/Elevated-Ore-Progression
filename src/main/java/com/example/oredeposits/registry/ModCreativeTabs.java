@@ -1,0 +1,30 @@
+package com.example.oredeposits.registry;
+
+import com.example.oredeposits.OreDepositsMod;
+import com.example.oredeposits.mineral.Mineral;
+
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModCreativeTabs {
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, OreDepositsMod.MOD_ID);
+
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main",
+            () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup." + OreDepositsMod.MOD_ID))
+                    .icon(() -> ModItems.DEPOSIT_DRILL.get().getDefaultInstance())
+                    .displayItems((params, output) -> {
+                        output.accept(ModItems.DEPOSIT_DRILL.get());
+                        output.accept(ModItems.BORE_MECHANISM.get());
+                        for (Mineral m : Mineral.values()) output.accept(ModItems.DEPOSIT_ITEMS.get(m).get());
+                        for (Mineral m : Mineral.values()) output.accept(ModItems.BOTTOMLESS_DEPOSIT_ITEMS.get(m).get());
+                        for (Mineral m : Mineral.values()) output.accept(ModItems.RICH_COBBLESTONE.get(m).get());
+                    })
+                    .build());
+
+    private ModCreativeTabs() {}
+}

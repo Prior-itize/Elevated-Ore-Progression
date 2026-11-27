@@ -1,0 +1,18 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "item": "oredeposits:gold_rich_cobblestone"
+    }
+  ],
+  "processing_time": 250,
+  "results": [
+    {
+      "id": "minecraft:raw_gold"
+    },
+    {
+      "id": "minecraft:raw_gold",
+      "chance": 0.5
+    }
+  ]
+}

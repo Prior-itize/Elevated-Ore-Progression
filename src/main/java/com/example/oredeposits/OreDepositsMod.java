@@ -1,0 +1,47 @@
+package com.example.oredeposits;
+
+import com.example.oredeposits.registry.ModBlockEntities;
+import com.example.oredeposits.registry.ModBlocks;
+import com.example.oredeposits.registry.ModCreativeTabs;
+import com.example.oredeposits.registry.ModItems;
+import com.example.oredeposits.worldgen.ModFeatures;
+import com.simibubi.create.api.stress.BlockStressValues;
+
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
+
+@Mod(OreDepositsMod.MOD_ID)
+public class OreDepositsMod {
+    public static final String MOD_ID = "oredeposits";
+
+    public OreDepositsMod(IEventBus modBus, ModContainer container) {
+        ModBlocks.BLOCKS.register(modBus);
+        ModItems.ITEMS.register(modBus);
+        ModBlockEntities.BLOCK_ENTITIES.register(modBus);
+        ModCreativeTabs.TABS.register(modBus);
+        ModFeatures.FEATURES.register(modBus);
+
+        container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+
+        modBus.addListener(this::commonSetup);
+
+        if (FMLEnvironment.dist == Dist.CLIENT)
+            com.example.oredeposits.drill.client.ModPartialModels.init();
+    }
+
+    private void commonSetup(FMLCommonSetupEvent event) {
+        // Addons cannot use CStress.setImpact (Create asserts the builder is its own); use the API registry.
+        event.enqueueWork(() -> BlockStressValues.IMPACTS.register(ModBlocks.DEPOSIT_DRILL.get(),
+                () -> Config.DRILL_STRESS_IMPACT.get()));
+    }
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": "#oredeposits:spawns_zinc",
+  "features": "oredeposits:zinc_deposit",
+  "step": "local_modifications"
+}

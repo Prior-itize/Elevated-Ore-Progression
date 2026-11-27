@@ -1,0 +1,69 @@
+{
+  "render_type": "minecraft:cutout",
+  "ambientocclusion": false,
+  "textures": {
+    "particle": "oredeposits:block/deposit_drill/lava_vent",
+    "vent": "oredeposits:block/deposit_drill/lava_vent"
+  },
+  "elements": [
+    {
+      "from": [
+        -0.01,
+        2,
+        -0.01
+      ],
+      "to": [
+        16.01,
+        8,
+        16.01
+      ],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            5,
+            16,
+            11
+          ],
+          "texture": "#vent",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            5,
+            16,
+            11
+          ],
+          "texture": "#vent",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            5,
+            16,
+            11
+          ],
+          "texture": "#vent",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            5,
+            16,
+            11
+          ],
+          "texture": "#vent",
+          "cullface": "west"
+        }
+      }
+    }
+  ]
+}

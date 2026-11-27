@@ -1,0 +1,45 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "oredeposits:iron_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:bottomless_iron_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:copper_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:bottomless_copper_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:gold_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:bottomless_gold_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:andesite_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:bottomless_andesite_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:zinc_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:bottomless_zinc_deposit",
+      "required": false
+    }
+  ]
+}
