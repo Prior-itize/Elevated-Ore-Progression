@@ -1,6 +1,0 @@
-{
-  "type": "neoforge:add_features",
-  "biomes": "#oredeposits:spawns_iron",
-  "features": "oredeposits:iron_deposit",
-  "step": "local_modifications"
-}

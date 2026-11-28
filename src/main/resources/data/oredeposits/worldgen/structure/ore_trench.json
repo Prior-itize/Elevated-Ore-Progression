@@ -1,0 +1,7 @@
+{
+  "type": "oredeposits:ore_trench",
+  "biomes": "#oredeposits:has_ore_trench",
+  "step": "local_modifications",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

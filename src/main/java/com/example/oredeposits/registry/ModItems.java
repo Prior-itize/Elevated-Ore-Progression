@@ -29,12 +29,26 @@ public final class ModItems {
         }
     }
 
-    /** Crafting component for the deposit drill, made by sequenced assembly (like Create's precision mechanism). */
-    public static final DeferredItem<Item> BORE_MECHANISM = ITEMS.registerSimpleItem("bore_mechanism");
-    public static final DeferredItem<SequencedAssemblyItem> INCOMPLETE_BORE_MECHANISM =
-            ITEMS.registerItem("incomplete_bore_mechanism", SequencedAssemblyItem::new);
+    /**
+     * Crafting component for the deposit drill, made by sequenced assembly (like Create's precision mechanism).
+     * Called the Bore Mechanism before 0.7.0; the old ids are aliased to these in {@link #registerAliases()}.
+     */
+    public static final DeferredItem<Item> DRILL_CORE = ITEMS.registerSimpleItem("drill_core");
+    public static final DeferredItem<SequencedAssemblyItem> INCOMPLETE_DRILL_CORE =
+            ITEMS.registerItem("incomplete_drill_core", SequencedAssemblyItem::new);
+
+    /** The drill's cutting bit: a diamond pressed and cut twice by sequenced assembly. */
+    public static final DeferredItem<Item> DIAMOND_DRILL_BIT = ITEMS.registerSimpleItem("diamond_drill_bit");
+    public static final DeferredItem<SequencedAssemblyItem> INCOMPLETE_DIAMOND_DRILL_BIT =
+            ITEMS.registerItem("incomplete_diamond_drill_bit", SequencedAssemblyItem::new);
 
     public static final DeferredItem<BlockItem> DEPOSIT_DRILL = ITEMS.registerSimpleBlockItem(ModBlocks.DEPOSIT_DRILL);
+
+    /** Keeps Bore Mechanisms from older worlds: they load as Drill Cores. */
+    public static void registerAliases() {
+        ITEMS.addAlias(OreDepositsMod.id("bore_mechanism"), OreDepositsMod.id("drill_core"));
+        ITEMS.addAlias(OreDepositsMod.id("incomplete_bore_mechanism"), OreDepositsMod.id("incomplete_drill_core"));
+    }
 
     private ModItems() {}
 }

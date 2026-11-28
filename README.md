@@ -1,4 +1,4 @@
-# Ore Deposits & Drill Rig
+# Elevated: Ore Progression
 
 A NeoForge addon for Create (Elevated SMP). Adds finite and bottomless ore deposits that spawn in
 mineral-specific biomes, and a Create-powered Deposit Drill that extracts mineral-rich cobblestone from them.
@@ -13,13 +13,14 @@ mineral-specific biomes, and a Create-powered Deposit Drill that extracts minera
 | Create Aeronautics / Sable | 1.3.1 / 2.0.5 in the pack. No code dependency; handled with tags |
 | Java | 21 |
 
-Mod id `oredeposits`, package `com.example.oredeposits` (both placeholders from PLAN.md).
+Mod id `oredeposits` (kept so existing worlds keep their blocks and items), display name "Elevated: Ore Progression",
+jar `elevated-ore-progression-neoforge-1.21.1-<version>.jar`.
 
 ## Build and test
 
 ```
 ./gradlew build               # jar in build/libs/
-./gradlew runGameTestServer   # 6 server-side game tests
+./gradlew runGameTestServer   # 11 server-side game tests
 ./gradlew runServer / runClient
 ```
 
@@ -78,8 +79,9 @@ without an extra dependency.
 
 ## Testing
 
-- `./gradlew runGameTestServer`: 6 tests (finite drilling into a chest, bottomless never depletes, depletion to
-  stone, full output pauses without consuming, unpowered does nothing, broken deposits drop nothing).
+- `./gradlew runGameTestServer`: 11 tests (finite drilling into a chest, bottomless never depletes, depletion to
+  stone, full output pauses without consuming, unpowered does nothing, broken deposits drop nothing, cluster
+  shape and tiers, default biome table, Bore Mechanism alias, and more).
 - Worldgen was checked on a dedicated server by scanning about 3,000 chunks across the biome groups.
 - The client was started on a virtual display: the drill, deposits and the Flywheel drill head render and the head
   spins while drilling.
@@ -114,17 +116,56 @@ without an extra dependency.
   files keep their old value.
 - Large tier is 8,192 units.
 
-## Config (`config/oredeposits-common.toml`)
+## 0.7.0 changes
 
-per-tier `amount` and `weight`, `finiteCycleTicks`, `bottomlessCycleTicks`, `stressImpact`, and a spawn
-multiplier per mineral.
+- **Renamed** to "Elevated: Ore Progression" (display name, creative tab, jar name). The mod id is still
+  `oredeposits`, so worlds made with older versions load fine.
+- **Per-biome spawn table** in `config/oredeposits-worldgen.json` (written on first start, re-read on `/reload`).
+  Every vanilla overworld land biome has a row with `clusterChance` (chance per chunk) and `ores` (percentages of
+  iron/copper/gold/andesite/zinc). Rows can also be biome tags like `#c:is_plains` for modded biomes; an exact id
+  wins over a tag. Biomes without a row get nothing. `globalChanceMultiplier` scales everything.
+- **Clusters.** Deposits now spawn in clusters: one Large or GIGANTIC deposit in a wide crater in the middle, and
+  2 to 4 Small or Moderate deposits in their own smaller craters 8 to 13 blocks around it. Still one deposit
+  block per crater. Counts, spread and tier weights are in the `cluster` section.
+- **Far fewer deposits.** Defaults are about one cluster per 100 chunks in iron and copper biomes, one per 140 in
+  gold and zinc biomes, and one per 65 in river and shore biomes (andesite craters often fail next to water).
+  Before this it was 4 to 12 single deposits per 100 chunks, everywhere in those biomes.
+- **Bottomless deposits** no longer spawn on the surface. They only appear:
+  - at the deepest point of an **ore trench**, a new structure: a 40 to 58 block long canyon, 12 to 18 blocks deep in the middle,
+    cut into the deep ocean floor (only where the sea floor is at least 12 blocks under the surface, so the deposit ends up 25 to 35 blocks down). Biomes come from
+    `#oredeposits:has_ore_trench` (deep oceans), spacing from `data/oredeposits/worldgen/structure_set/ore_trench.json`
+    (one try per 32x32 chunks, at least 12 chunks apart). Works with `/locate structure oredeposits:ore_trench` and `/place structure`.
+  - in the bed **under a cave lava lake** with at least 40 connected lava source blocks (2% of chunks are checked).
+  Ore weights for both are in the `bottomless` section of the worldgen config.
+- **Diamond Drill Bit.** New item, sequenced assembly on a diamond: press, cut, cut. Always gives the bit, no salvage.
+- **Drill Core** (was Bore Mechanism; old items load as Drill Cores). New sequenced assembly on a copper sheet,
+  3 loops of: cut, spout 250 mB lava, spout 250 mB water, press. 80% Drill Core, otherwise copper nugget (8%),
+  powdered obsidian (6%), copper sheet (4%) or cobblestone (2%).
+- **Drill recipe** is now copper sheet / copper casing / copper sheet, fluid pipe / Drill Core / fluid pipe,
+  copper sheet / Diamond Drill Bit / copper sheet (the bit takes the mechanical drill's place).
+- **Drill head** remodelled the way Create's own drill head is built: a steel cone and four cutting fins using the
+  anvil texture Create uses, plus a diamond tip to match the Diamond Drill Bit.
+- Bottomless deposit tooltips no longer list finite size tiers.
+- **Archipelago World and other world-type mods.** The deposit features are added to every biome (then limited to
+  the overworld dimension in code), so a world type's own biomes are not skipped. The default table ends with
+  fallback rows on the common `#c:` biome tags (plains, forest, taiga, desert, badlands, savanna, windswept,
+  mountain, swamp, jungle, snowy, river, beach, stony shores), and at server start the log lists every land biome
+  that still has no row, so it can be added by hand. Trenches use `#minecraft:is_deep_ocean` and `#c:is_deep_ocean`.
+  Not tested with the Archipelago World jar itself (CurseForge is not reachable from the build machine).
+- **Multiplayer.** Checked on a dedicated server with a client connected over the network (see Testing). The
+  worldgen config is server-side only; clients don't need it.
+
+## Config
+
+`config/oredeposits-common.toml`: per-tier `amount` and `weight`, `finiteCycleTicks`, `bottomlessCycleTicks`,
+`stressImpact`. `config/oredeposits-worldgen.json`: everything about where deposits spawn (see 0.7.0 above).
 
 ## Not done yet
 
 - A real play-test on the Elevated SMP server. Compatibility with the pack's Sable 2.0.5 and Aeronautics 1.3.1 is
   checked with `./gradlew runGameTestServer -PwithAeronautics` (server starts, tests pass, deposits are in
   `#simulated:non_movable`), but nobody has tried assembling a ship over a deposit yet.
-- Copper and zinc biome groups are still the proposals from PLAN.md.
+- Copper and zinc biome groups are still the proposals from PLAN.md (now easy to change in the worldgen config).
 
 ## Screenshots
 

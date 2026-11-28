@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.example.oredeposits.OreDepositsMod;
 import com.example.oredeposits.deposit.DepositBlock;
+import com.example.oredeposits.deposit.FiniteDepositBlock;
 import com.example.oredeposits.drill.DepositDrillBlock;
 import com.example.oredeposits.mineral.Mineral;
 
@@ -35,8 +36,8 @@ public final class ModBlocks {
                             .strength(2.0f, 6.0f)
                             .requiresCorrectToolForDrops()
                             .sound(SoundType.STONE)));
-            DEPOSITS.put(mineral, BLOCKS.register(mineral.id() + "_deposit",
-                    () -> new DepositBlock(mineral, false, depositProperties(mineral))));
+            DEPOSITS.put(mineral, BLOCKS.<DepositBlock>register(mineral.id() + "_deposit",
+                    () -> new FiniteDepositBlock(mineral, depositProperties(mineral))));
             BOTTOMLESS_DEPOSITS.put(mineral, BLOCKS.register("bottomless_" + mineral.id() + "_deposit",
                     () -> new DepositBlock(mineral, true, depositProperties(mineral))));
         }

@@ -1,0 +1,59 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "minecraft:diamond"
+  },
+  "loops": 1,
+  "results": [
+    {
+      "id": "oredeposits:diamond_drill_bit",
+      "chance": 100.0
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_diamond_drill_bit"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_diamond_drill_bit"
+        }
+      ]
+    },
+    {
+      "type": "create:cutting",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_diamond_drill_bit"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_diamond_drill_bit"
+        }
+      ],
+      "processing_time": 50
+    },
+    {
+      "type": "create:cutting",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_diamond_drill_bit"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_diamond_drill_bit"
+        }
+      ],
+      "processing_time": 50
+    }
+  ],
+  "transitional_item": {
+    "id": "oredeposits:incomplete_diamond_drill_bit"
+  }
+}

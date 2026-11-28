@@ -4,7 +4,6 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import com.example.oredeposits.deposit.DepositTier;
-import com.example.oredeposits.mineral.Mineral;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -16,7 +15,6 @@ public final class Config {
     public static final ModConfigSpec.IntValue FINITE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue BOTTOMLESS_CYCLE_TICKS;
     public static final ModConfigSpec.DoubleValue DRILL_STRESS_IMPACT;
-    public static final Map<Mineral, ModConfigSpec.DoubleValue> SPAWN_MULTIPLIERS = new EnumMap<>(Mineral.class);
 
     static {
         BUILDER.comment("Finite deposits roll one size tier when first drilled and start with that many units.")
@@ -45,12 +43,7 @@ public final class Config {
                 .defineInRange("stressImpact", 16.0, 0.0, 1024.0);
         BUILDER.pop();
 
-        BUILDER.comment("Multiplies each mineral's per-chunk spawn chance from its worldgen JSON. Final chance is capped at 1.")
-                .push("spawnMultipliers");
-        for (Mineral mineral : Mineral.values()) {
-            SPAWN_MULTIPLIERS.put(mineral, BUILDER.defineInRange(mineral.id(), 1.0, 0.0, 100.0));
-        }
-        BUILDER.pop();
+        // Spawn rates moved to config/oredeposits-worldgen.json (per biome) in 0.7.0.
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();

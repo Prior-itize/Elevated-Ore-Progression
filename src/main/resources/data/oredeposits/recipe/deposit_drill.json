@@ -17,10 +17,10 @@
       "item": "create:fluid_pipe"
     },
     "B": {
-      "item": "oredeposits:bore_mechanism"
+      "item": "oredeposits:drill_core"
     },
     "D": {
-      "item": "create:mechanical_drill"
+      "item": "oredeposits:diamond_drill_bit"
     }
   },
   "result": {

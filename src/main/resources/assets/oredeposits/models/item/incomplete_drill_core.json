@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "oredeposits:item/incomplete_bore_mechanism"
+    "layer0": "oredeposits:item/incomplete_drill_core"
   }
 }

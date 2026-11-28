@@ -13,17 +13,20 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * Stores the remaining units of a finite deposit. A size tier (and so the amount) is rolled from the config the first time the block
- * is drilled, so worldgen does not need to touch block entity data. Server-only state: nothing is synced.
+ * is drilled, unless worldgen preset the tier (clusters do). Server-only state: nothing is synced.
  */
 public class DepositBlockEntity extends BlockEntity {
     private static final String TAG_REMAINING = "Remaining";
     private static final String TAG_TIER = "Tier";
     private static final String TAG_STARTING = "Starting";
+    private static final String TAG_PRESET = "TierPreset";
     private DepositTier tier = DepositTier.MODERATE;
     /** Units the deposit started with (the tier amount when it was rolled). */
     private int starting = -1;
     /** -1 until the first extraction rolls the starting amount. */
     private int remaining = -1;
+    /** Set by worldgen (cluster centres are big, the ones around them small); the amount is still read on first use. */
+    private boolean tierPreset;
 
     public DepositBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.DEPOSIT.get(), pos, state);
@@ -52,6 +55,15 @@ public class DepositBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** Fixes the tier without filling the deposit yet, so the amount follows the config when it is first drilled. */
+    public void presetTier(DepositTier tier) {
+        this.tier = tier;
+        this.tierPreset = true;
+        this.remaining = -1;
+        this.starting = -1;
+        setChanged();
+    }
+
     /** Sets the remaining amount directly (used by game tests and admin tooling). */
     public void setRemaining(int amount) {
         remaining = Math.max(0, amount);
@@ -60,7 +72,8 @@ public class DepositBlockEntity extends BlockEntity {
 
     private void ensureInitialized() {
         if (remaining < 0 && level != null) {
-            tier = DepositTier.roll(level.getRandom());
+            if (!tierPreset)
+                tier = DepositTier.roll(level.getRandom());
             remaining = tier.amount();
             starting = remaining;
             setChanged();
@@ -94,6 +107,8 @@ public class DepositBlockEntity extends BlockEntity {
         tag.putInt(TAG_REMAINING, remaining);
         tag.putString(TAG_TIER, tier.id());
         tag.putInt(TAG_STARTING, starting);
+        if (tierPreset)
+            tag.putBoolean(TAG_PRESET, true);
     }
 
     @Override
@@ -101,6 +116,7 @@ public class DepositBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         remaining = tag.contains(TAG_REMAINING) ? tag.getInt(TAG_REMAINING) : -1;
         starting = tag.contains(TAG_STARTING) ? tag.getInt(TAG_STARTING) : -1;
+        tierPreset = tag.getBoolean(TAG_PRESET);
         tier = DepositTier.MODERATE;
         for (DepositTier t : DepositTier.values())
             if (t.id().equals(tag.getString(TAG_TIER)))

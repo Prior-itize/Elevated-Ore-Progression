@@ -5,9 +5,11 @@ import com.example.oredeposits.registry.ModBlocks;
 import com.example.oredeposits.registry.ModCreativeTabs;
 import com.example.oredeposits.registry.ModItems;
 import com.example.oredeposits.worldgen.ModFeatures;
+import com.example.oredeposits.worldgen.WorldgenConfig;
 import com.simibubi.create.api.stress.BlockStressValues;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -15,6 +17,9 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 
 @Mod(OreDepositsMod.MOD_ID)
 public class OreDepositsMod {
@@ -25,11 +30,19 @@ public class OreDepositsMod {
         ModItems.ITEMS.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
-        ModFeatures.FEATURES.register(modBus);
+        ModFeatures.register(modBus);
+        ModItems.registerAliases();
 
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
         modBus.addListener(this::commonSetup);
+        // The worldgen table (config/oredeposits-worldgen.json) is read when a server starts and again on /reload.
+        NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
+            WorldgenConfig.load();
+            WorldgenConfig.get().reportUncovered(e.getServer().registryAccess());
+        });
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) ->
+                e.addListener((ResourceManagerReloadListener) rm -> WorldgenConfig.load()));
 
         if (FMLEnvironment.dist == Dist.CLIENT)
             com.example.oredeposits.drill.client.ModPartialModels.init();
