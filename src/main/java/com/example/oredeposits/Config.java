@@ -15,11 +15,15 @@ public final class Config {
     public static final ModConfigSpec.IntValue FINITE_CYCLE_TICKS;
     public static final ModConfigSpec.IntValue BOTTOMLESS_CYCLE_TICKS;
     public static final ModConfigSpec.DoubleValue DRILL_STRESS_IMPACT;
+    public static final ModConfigSpec.IntValue FULL_SPEED_RPM;
+    /** Tier sizes before 0.8.0; a config still holding these is moved to the new defaults on load. */
+    static final int[] OLD_AMOUNTS = {1024, 4096, 8192, 12288};
+    static final int[] AMOUNTS = {128, 256, 512, 768};
 
     static {
         BUILDER.comment("Finite deposits roll one size tier when first drilled and start with that many units.")
                 .push("deposits");
-        int[] amounts = {1024, 4096, 8192, 12288};
+        int[] amounts = AMOUNTS;
         int[] weights = {50, 30, 15, 5};
         for (DepositTier tier : DepositTier.values()) {
             BUILDER.push(tier.id());
@@ -41,12 +45,30 @@ public final class Config {
         DRILL_STRESS_IMPACT = BUILDER
                 .comment("Stress impact of the deposit drill per RPM. 16.0 matches a pair of Create crushing wheels.")
                 .defineInRange("stressImpact", 16.0, 0.0, 1024.0);
+        FULL_SPEED_RPM = BUILDER
+                .comment("RPM at which the drill works at full speed (the cycle times above). Slower speeds drill",
+                        "proportionally slower: at half this RPM it takes twice as long per block.")
+                .defineInRange("fullSpeedRpm", 256, 1, 1024);
         BUILDER.pop();
 
         // Spawn rates moved to config/oredeposits-worldgen.json (per biome) in 0.7.0.
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    /** Moves tier sizes still at the pre-0.8.0 defaults to the new ones. Called when the config loads. */
+    public static void migrate() {
+        boolean changed = false;
+        for (DepositTier tier : DepositTier.values()) {
+            ModConfigSpec.IntValue v = TIER_AMOUNTS.get(tier);
+            if (v.get() == OLD_AMOUNTS[tier.ordinal()]) {
+                v.set(AMOUNTS[tier.ordinal()]);
+                changed = true;
+            }
+        }
+        if (changed)
+            SPEC.save();
+    }
 
     private Config() {}
 }

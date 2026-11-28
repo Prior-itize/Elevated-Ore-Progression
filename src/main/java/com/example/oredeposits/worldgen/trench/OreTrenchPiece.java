@@ -1,7 +1,8 @@
 package com.example.oredeposits.worldgen.trench;
 
 import com.example.oredeposits.mineral.Mineral;
-import com.example.oredeposits.registry.ModBlocks;
+import com.example.oredeposits.deposit.BottomlessDepositBlock;
+import com.example.oredeposits.worldgen.BottomlessVein;
 import com.example.oredeposits.worldgen.ModFeatures;
 
 import net.minecraft.core.BlockPos;
@@ -58,7 +59,8 @@ public class OreTrenchPiece extends StructurePiece {
     private static BoundingBox box(BlockPos c, boolean alongX, int halfLength, int halfWidth, int depth, int minY) {
         int across = halfWidth + 2;
         int dx = alongX ? halfLength : across, dz = alongX ? across : halfLength;
-        return new BoundingBox(c.getX() - dx, Math.max(minY + 1, c.getY() - depth - 16), c.getZ() - dz,
+        // reaches the world bottom: the deposit's vein runs down to the layer above it
+        return new BoundingBox(c.getX() - dx, minY, c.getZ() - dz,
                 c.getX() + dx, c.getY() + 12, c.getZ() + dz);
     }
 
@@ -80,6 +82,7 @@ public class OreTrenchPiece extends StructurePiece {
                             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
         int sea = generator.getSeaLevel();
         int minY = level.getMinBuildHeight() + 2;
+        BlockPos depositAt = null;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int x = Math.max(box.minX(), boundingBox.minX()); x <= Math.min(box.maxX(), boundingBox.maxX()); x++) {
             for (int z = Math.max(box.minZ(), boundingBox.minZ()); z <= Math.min(box.maxZ(), boundingBox.maxZ()); z++) {
@@ -104,10 +107,11 @@ public class OreTrenchPiece extends StructurePiece {
                     level.setBlock(p.set(x, y, z), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
                 level.setBlock(p.set(x, bottom, z), floorBlock(x, z, bottom), Block.UPDATE_CLIENTS);
                 if (a == 0 && c == 0)
-                    level.setBlock(p.set(x, bottom, z),
-                            ModBlocks.BOTTOMLESS_DEPOSITS.get(mineral).get().defaultBlockState(), Block.UPDATE_CLIENTS);
+                    depositAt = new BlockPos(x, bottom, z);
             }
         }
+        if (depositAt != null)
+            BottomlessVein.place(level, depositAt, mineral, BottomlessDepositBlock.Palette.TUFF);
     }
 
     private BlockState floorBlock(int x, int z, int y) {

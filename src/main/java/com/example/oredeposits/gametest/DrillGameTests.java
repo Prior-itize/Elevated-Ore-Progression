@@ -11,6 +11,10 @@ import com.example.oredeposits.registry.ModItems;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
+import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
+import com.example.oredeposits.deposit.BottomlessDepositBlock;
+import com.example.oredeposits.registry.ModDataComponents;
+import com.example.oredeposits.worldgen.BottomlessVein;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,11 +39,17 @@ public class DrillGameTests {
     private static final BlockPos CHEST = DRILL.east();
 
     private static void buildRig(GameTestHelper h, Block deposit, boolean withChest) {
+        buildRig(h, deposit, withChest, 256);
+    }
+
+    private static void buildRig(GameTestHelper h, Block deposit, boolean withChest, int rpm) {
         h.setBlock(DEPOSIT, deposit);
         h.setBlock(DRILL, ModBlocks.DEPOSIT_DRILL.get().defaultBlockState()
                 .setValue(DirectionalKineticBlock.FACING, Direction.DOWN));
         h.setBlock(MOTOR, BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath("create", "creative_motor")).defaultBlockState()
                 .setValue(DirectionalKineticBlock.FACING, Direction.DOWN));
+        CreativeMotorBlockEntity motor = h.getBlockEntity(MOTOR);
+        motor.generatedSpeed.setValue(rpm);
         if (withChest)
             h.setBlock(CHEST, Blocks.CHEST);
     }
@@ -130,7 +140,8 @@ public class DrillGameTests {
         DepositBlockEntity be = h.getBlockEntity(DEPOSIT);
         DepositTier tier = be.getTier();
         h.assertTrue(be.getRemaining() == tier.amount(), "remaining " + be.getRemaining() + " != " + tier + " amount");
-        h.assertTrue(DepositTier.SMALL.amount() == 1024 && DepositTier.GIGANTIC.amount() == 12288, "tier defaults changed");
+        h.assertTrue(DepositTier.SMALL.amount() == 128 && DepositTier.MODERATE.amount() == 256
+                && DepositTier.LARGE.amount() == 512 && DepositTier.GIGANTIC.amount() == 768, "tier defaults changed");
         be.setTier(DepositTier.LARGE);
         h.assertTrue(be.getRemaining() == DepositTier.LARGE.amount(), "setTier did not refill");
         h.succeed();
@@ -147,6 +158,55 @@ public class DrillGameTests {
                 h.assertTrue(drops.isEmpty(), b + " dropped " + drops);
             }
         }
+        h.succeed();
+    }
+
+    /** Half the full-speed RPM drills at half speed. */
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void speedScalesWithRpm(GameTestHelper h) {
+        buildRig(h, ModBlocks.DEPOSITS.get(Mineral.IRON).get(), true, 128);
+        h.succeedWhen(() -> {
+            DepositDrillBlockEntity drill = h.getBlockEntity(DRILL);
+            h.assertTrue(Math.abs(drill.speedFactor() - 0.5f) < 0.01f, "speed factor " + drill.speedFactor());
+            h.assertTrue(Math.abs(drill.secondsPerBlock() - 2f) < 0.05f, "seconds per block " + drill.secondsPerBlock());
+        });
+    }
+
+    /** Each time a drill is mined its bit loses one use; the last one leaves an incomplete drill. */
+    @GameTest(template = "empty")
+    public static void minedDrillWearsItsBit(GameTestHelper h) {
+        ItemStack fresh = new ItemStack(ModItems.DEPOSIT_DRILL.get());
+        h.assertTrue(fresh.getOrDefault(ModDataComponents.BIT_USES.get(), 0) == 8, "a new drill should be 8/8");
+        ItemStack once = DepositDrillBlock.wornDrop(8);
+        h.assertTrue(once.is(ModItems.DEPOSIT_DRILL.get()) && once.get(ModDataComponents.BIT_USES.get()) == 7, "8/8 -> 7/8");
+        h.assertTrue(DepositDrillBlock.wornDrop(1).is(ModItems.INCOMPLETE_DRILL.get()), "1/8 -> incomplete drill");
+
+        h.setBlock(DRILL, ModBlocks.DEPOSIT_DRILL.get().defaultBlockState()
+                .setValue(DirectionalKineticBlock.FACING, Direction.DOWN));
+        DepositDrillBlockEntity drill = h.getBlockEntity(DRILL);
+        drill.setBitUses(5);
+        var drops = Block.getDrops(h.getBlockState(DRILL), h.getLevel(), h.absolutePos(DRILL), drill);
+        h.assertTrue(drops.size() == 1 && drops.get(0).get(ModDataComponents.BIT_USES.get()) == 4,
+                "mining a 5/8 drill should drop a 4/8 drill, got " + drops);
+        h.succeed();
+    }
+
+    /** A bottomless vein runs to the layer above the world bottom, through bedrock, and keeps the bottom layer. */
+    @GameTest(template = "empty")
+    public static void bottomlessVeinReplacesBedrockAboveTheFloor(GameTestHelper h) {
+        var level = h.getLevel();
+        BlockPos top = h.absolutePos(DEPOSIT).offset(6, 0, 6);
+        int bottom = level.getMinBuildHeight();
+        for (int y = bottom; y <= bottom + 3; y++)
+            level.setBlock(new BlockPos(top.getX(), y, top.getZ()), Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BottomlessVein.place(level, top, Mineral.ZINC, BottomlessDepositBlock.Palette.TUFF);
+        var bottomless = ModBlocks.BOTTOMLESS_DEPOSITS.get(Mineral.ZINC).get();
+        h.assertTrue(level.getBlockState(new BlockPos(top.getX(), bottom, top.getZ())).is(Blocks.BEDROCK), "bottom layer replaced");
+        var above = level.getBlockState(new BlockPos(top.getX(), bottom + 1, top.getZ()));
+        h.assertTrue(above.is(bottomless) && above.getValue(BottomlessDepositBlock.PALETTE) == BottomlessDepositBlock.Palette.BEDROCK,
+                "bedrock above the bottom should become a bedrock-palette deposit, got " + above);
+        h.assertTrue(level.getBlockState(top).getValue(BottomlessDepositBlock.PALETTE) == BottomlessDepositBlock.Palette.TUFF,
+                "top should use the source palette");
         h.succeed();
     }
 }

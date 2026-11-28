@@ -1,7 +1,16 @@
 {
   "variants": {
-    "": {
+    "palette=deepslate": {
       "model": "oredeposits:block/bottomless_gold_deposit"
+    },
+    "palette=tuff": {
+      "model": "oredeposits:block/bottomless_gold_deposit_tuff"
+    },
+    "palette=blackstone": {
+      "model": "oredeposits:block/bottomless_gold_deposit_blackstone"
+    },
+    "palette=bedrock": {
+      "model": "oredeposits:block/bottomless_gold_deposit_bedrock"
     }
   }
 }

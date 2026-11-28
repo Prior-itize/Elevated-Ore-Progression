@@ -150,10 +150,36 @@ without an extra dependency.
   the overworld dimension in code), so a world type's own biomes are not skipped. The default table ends with
   fallback rows on the common `#c:` biome tags (plains, forest, taiga, desert, badlands, savanna, windswept,
   mountain, swamp, jungle, snowy, river, beach, stony shores), and at server start the log lists every land biome
-  that still has no row, so it can be added by hand. Trenches use `#minecraft:is_deep_ocean` and `#c:is_deep_ocean`.
+  that still has no row, so it can be added by hand. Trenches use the ocean biome tags.
   Not tested with the Archipelago World jar itself (CurseForge is not reachable from the build machine).
 - **Multiplayer.** Checked on a dedicated server with a client connected over the network (see Testing). The
   worldgen config is server-side only; clients don't need it.
+
+## 0.8.0 changes
+
+- **Deposit sizes**: Small 128, Moderate 256, Large 512, GIGANTIC 768 units. A config still on the old defaults
+  (1024 / 4096 / 8192 / 12288) is moved to the new ones when it loads; custom values are kept.
+- **Incomplete Drill.** The drill recipe now makes an Incomplete Drill (copper sheet / copper casing / copper sheet,
+  fluid pipe / Drill Core / fluid pipe, three copper sheets). Right-click a placed one with a Diamond Drill Bit to fit
+  the bit (like andesite alloy on casing), or craft Incomplete Drill + Diamond Drill Bit for a fresh drill.
+- **Drill bit wear.** The drill item shows "Drill Bit: x/8". A new drill is 8/8; every time the whole drill is mined
+  (pickaxe or wrench) it drops with one use less. Mining a 1/8 drill gives back an Incomplete Drill.
+- **Drill screen.** Right-click the drill (empty hand or any item but a wrench; sneak to skip) to open it. It shows
+  status, RPM and drilling speed, stress, seconds per block, a progress bar, the deposit (tier and units left, or
+  Bottomless), bit wear, whether the drill is on a Sable ship and whether it has a redstone signal, plus the
+  **Dock with redstone** toggle.
+- **Drills on Sable / Aeronautics ships.** A drill on an assembled ship mines the world deposit its head is touching
+  while it gets rotation. With docking ON, a redstone signal to the drill locks the ship in place on the deposit
+  (a Sable fixed constraint); turning the signal off releases it.
+- **Speed follows RPM.** Drilling speed is RPM / 256 (config `fullSpeedRpm`), capped at full speed, which is still
+  1 block per second on finite deposits (3 s on bottomless).
+- **Ocean trenches** now spawn in any ocean (`#minecraft:is_ocean`, `#c:is_ocean`) with at least 8 blocks of water,
+  and are cut down to about y 30 (`oceanTrench.bottomY`, +-3; always at least 8 blocks into the floor).
+- **Bottomless veins.** Every bottomless deposit has a vein of bottomless deposit blocks straight down to y -63,
+  replacing stone and bedrock above the bottom layer. Caves and fluids it passes are left alone, and the y -64
+  bedrock floor is never touched, so no one can dig to the void.
+- **Bottomless palettes**: deepslate (old deposits), tuff (trenches), blackstone (lava lakes) and bedrock (where the
+  vein replaced bedrock).
 
 ## Config
 

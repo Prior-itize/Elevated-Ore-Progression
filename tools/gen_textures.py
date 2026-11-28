@@ -187,6 +187,11 @@ def layered_cube(base_rl, overlay_rl):
                          for t in ("#base", "#overlay")]}
 
 
+# Host rocks for bottomless deposits: trench floors (tuff), cave lava lakes (blackstone), the bedrock layer.
+BOTTOMLESS_PALETTES = {"tuff": "minecraft:block/tuff", "blackstone": "minecraft:block/blackstone",
+                       "bedrock": "minecraft:block/bedrock"}
+
+
 def write_deposits():
     for m, d in MINERALS.items():
         for deep in (False, True):
@@ -197,6 +202,13 @@ def write_deposits():
             old = f"{A}/textures/block/{name}.png"
             if os.path.exists(old):
                 os.remove(old)
+        # Bottomless palettes (0.8.0): same ore overlay on other host rocks. deepslate is the default (old worlds).
+        bl = f"bottomless_{m}_deposit"
+        variants = {"palette=deepslate": {"model": f"{MOD}:block/{bl}"}}
+        for pal, base in BOTTOMLESS_PALETTES.items():
+            wjson(f"{A}/models/block/{bl}_{pal}.json", layered_cube(base, f"{MOD}:block/{bl}_overlay"))
+            variants[f"palette={pal}"] = {"model": f"{MOD}:block/{bl}_{pal}"}
+        wjson(f"{A}/blockstates/{bl}.json", {"variants": variants})
         c = f"{m}_rich_cobblestone"
         save(andesite_cobble_overlay() if m == "andesite" else cobble_overlay(m, d), f"{A}/textures/block/{c}_overlay.png")
         wjson(f"{A}/blockstates/{c}.json", {"variants": {"": {"model": f"{MOD}:block/{c}"}}})
@@ -338,6 +350,12 @@ def write_drill():
                "textures": {**tex, **head_tex},
                "elements": housing() + [south_to_up(e) for e in head_south()]})
     wjson(f"{A}/models/item/deposit_drill.json", {"parent": f"{MOD}:block/deposit_drill/item_{DRILL_CASING}"})
+    # Incomplete Drill (0.8.0): the same copper body with no bit; a Diamond Drill Bit is applied to it in world.
+    wjson(f"{A}/models/item/incomplete_drill.json", {"parent": f"{MOD}:block/deposit_drill/block_{DRILL_CASING}"})
+    wjson(f"{A}/blockstates/incomplete_drill.json", {"variants": {
+        f"facing={f}": {"model": f"{MOD}:block/deposit_drill/block_{DRILL_CASING}", **r} for f, r in {
+            "up": {}, "down": {"x": 180}, "north": {"x": 90}, "south": {"x": 90, "y": 180},
+            "east": {"x": 90, "y": 90}, "west": {"x": 90, "y": 270}}.items()}})
     rot = {"up": {}, "down": {"x": 180}, "north": {"x": 90}, "south": {"x": 90, "y": 180},
            "east": {"x": 90, "y": 90}, "west": {"x": 90, "y": 270}}
     # Lava vents: shown while powered (light 1..15, set by the block from its RPM), full-bright and animated.

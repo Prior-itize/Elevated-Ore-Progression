@@ -5,7 +5,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.example.oredeposits.mineral.Mineral;
-import com.example.oredeposits.registry.ModBlocks;
+import com.example.oredeposits.deposit.BottomlessDepositBlock;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,7 +15,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
@@ -102,7 +101,7 @@ public class LavaPoolDepositFeature extends Feature<NoneFeatureConfiguration> {
             if (!chunk.equals(new ChunkPos(pos)))
                 continue;
             BlockPos below = pos.below();
-            if (!isBed(level.getBlockState(below)))
+            if (!isBed(level.getBlockState(below)) || below.getY() <= level.getMinBuildHeight())
                 continue;
             double d = (pos.getX() - mx) * (pos.getX() - mx) + (pos.getZ() - mz) * (pos.getZ() - mz);
             if (d < bestDist) {
@@ -115,7 +114,7 @@ public class LavaPoolDepositFeature extends Feature<NoneFeatureConfiguration> {
         Mineral mineral = WorldgenConfig.pickWeighted(cfg.ores(), random);
         if (mineral == null)
             return false;
-        level.setBlock(best, ModBlocks.BOTTOMLESS_DEPOSITS.get(mineral).get().defaultBlockState(), Block.UPDATE_CLIENTS);
+        BottomlessVein.place(level, best, mineral, BottomlessDepositBlock.Palette.BLACKSTONE);
         return true;
     }
 
@@ -125,6 +124,7 @@ public class LavaPoolDepositFeature extends Feature<NoneFeatureConfiguration> {
 
     private static boolean isBed(BlockState state) {
         return state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.DIRT) || state.is(BlockTags.SAND)
-                || state.is(net.minecraft.world.level.block.Blocks.GRAVEL);
+                || state.is(net.minecraft.world.level.block.Blocks.GRAVEL)
+                || state.is(net.minecraft.world.level.block.Blocks.BEDROCK); // not the bottom layer: checked by the caller
     }
 }

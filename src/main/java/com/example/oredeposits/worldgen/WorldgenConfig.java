@@ -55,7 +55,7 @@ public final class WorldgenConfig {
     public record Cluster(int satellitesMin, int satellitesMax, int spreadMin, int spreadMax,
                           Map<DepositTier, Double> centreTiers, Map<DepositTier, Double> satelliteTiers) {}
 
-    public record Trench(int minWaterDepth, Map<Mineral, Double> ores) {}
+    public record Trench(int minWaterDepth, int bottomY, Map<Mineral, Double> ores) {}
 
     public record LavaPools(double chancePerChunk, int minLavaBlocks, int minY, int maxY, Map<Mineral, Double> ores) {}
 
@@ -201,7 +201,8 @@ public final class WorldgenConfig {
 
         JsonObject b = obj(root, "bottomless", def.getAsJsonObject("bottomless"));
         JsonObject t = obj(b, "oceanTrench", def.getAsJsonObject("bottomless").getAsJsonObject("oceanTrench"));
-        Trench trench = new Trench(clamp(getInt(t, "minWaterDepth", 12), 4, 200), ores(obj(t, "ores", new JsonObject())));
+        Trench trench = new Trench(clamp(getInt(t, "minWaterDepth", 8), 2, 200),
+                clamp(getInt(t, "bottomY", 30), -60, 300), ores(obj(t, "ores", new JsonObject())));
         JsonObject l = obj(b, "lavaPools", def.getAsJsonObject("bottomless").getAsJsonObject("lavaPools"));
         LavaPools lava = new LavaPools(Math.max(0, getDouble(l, "chancePerChunk", 0.02)),
                 clamp(getInt(l, "minLavaBlocks", 40), 1, 4000), getInt(l, "minY", -64), getInt(l, "maxY", 40),
@@ -304,9 +305,11 @@ public final class WorldgenConfig {
                 "  top to bottom. Biomes not listed get no deposits. Add modded biomes the same way.",
                 "globalChanceMultiplier: multiplies every clusterChance (0 turns surface deposits off).",
                 "cluster: how many smaller deposits surround the big one, how far away (blocks), and size tier weights.",
-                "bottomless: bottomless deposits only spawn at the bottom of deep ocean trenches (a structure; spacing is in",
+                "bottomless: bottomless deposits only spawn at the bottom of ocean trenches (a structure; spacing is in",
                 "  data/oredeposits/worldgen/structure_set/ore_trench.json) and under lava lakes in caves with at least",
-                "  minLavaBlocks lava source blocks."
+                "  minLavaBlocks lava source blocks. oceanTrench.minWaterDepth = shallowest sea it can cut into;",
+                "  oceanTrench.bottomY = the y the trench is cut down to (+-3). Each bottomless deposit has a vein down to",
+                "  the layer above the world's bottom block, through any bedrock; the bottom bedrock layer is never replaced."
         })
             help.add(line);
         root.add("_help", help);
@@ -323,7 +326,8 @@ public final class WorldgenConfig {
 
         JsonObject bottomless = new JsonObject();
         JsonObject trench = new JsonObject();
-        trench.addProperty("minWaterDepth", 12);
+        trench.addProperty("minWaterDepth", 8);
+        trench.addProperty("bottomY", 30);
         trench.add("ores", ores("iron", 25, "copper", 25, "gold", 15, "zinc", 20, "andesite", 15));
         bottomless.add("oceanTrench", trench);
         JsonObject lava = new JsonObject();

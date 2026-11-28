@@ -5,7 +5,9 @@ import java.util.Map;
 
 import com.example.oredeposits.OreDepositsMod;
 import com.example.oredeposits.deposit.DepositBlock;
+import com.example.oredeposits.deposit.BottomlessDepositBlock;
 import com.example.oredeposits.deposit.FiniteDepositBlock;
+import com.example.oredeposits.drill.IncompleteDrillBlock;
 import com.example.oredeposits.drill.DepositDrillBlock;
 import com.example.oredeposits.mineral.Mineral;
 
@@ -38,8 +40,8 @@ public final class ModBlocks {
                             .sound(SoundType.STONE)));
             DEPOSITS.put(mineral, BLOCKS.<DepositBlock>register(mineral.id() + "_deposit",
                     () -> new FiniteDepositBlock(mineral, depositProperties(mineral))));
-            BOTTOMLESS_DEPOSITS.put(mineral, BLOCKS.register("bottomless_" + mineral.id() + "_deposit",
-                    () -> new DepositBlock(mineral, true, depositProperties(mineral))));
+            BOTTOMLESS_DEPOSITS.put(mineral, BLOCKS.<DepositBlock>register("bottomless_" + mineral.id() + "_deposit",
+                    () -> new BottomlessDepositBlock(mineral, depositProperties(mineral))));
         }
     }
 
@@ -50,6 +52,14 @@ public final class ModBlocks {
                     .sound(SoundType.WOOD)
                     .noOcclusion()
                     .pushReaction(PushReaction.NORMAL)));
+
+    /** The drill body before a Diamond Drill Bit is fitted. */
+    public static final DeferredBlock<IncompleteDrillBlock> INCOMPLETE_DRILL = BLOCKS.register("incomplete_drill",
+            () -> new IncompleteDrillBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.PODZOL)
+                    .strength(2.0f)
+                    .sound(SoundType.WOOD)
+                    .noOcclusion()));
 
     private static BlockBehaviour.Properties depositProperties(Mineral mineral) {
         // Breakable like stone ore, but with empty loot tables nothing drops.

@@ -13,9 +13,10 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
- * Ore trench: a long, steep-sided canyon cut into the deep ocean floor with one bottomless deposit at its deepest
- * point. Only placed where the sea is at least {@code minWaterDepth} deep (config). Biomes come from the structure
- * JSON ({@code #oredeposits:has_ore_trench}, deep oceans by default) and spacing from its structure set.
+ * Ore trench: a long, steep-sided canyon cut into the ocean floor with one bottomless deposit at its deepest
+ * point, which lies around y 30 ({@code bottomY} in the config). Placed where the sea is at least
+ * {@code minWaterDepth} deep (config). Biomes come from the structure JSON ({@code #oredeposits:has_ore_trench},
+ * every ocean by default) and spacing from its structure set.
  * Can be placed by hand with {@code /place structure oredeposits:ore_trench} and found with {@code /locate}.
  */
 public class OreTrenchStructure extends Structure {
@@ -42,7 +43,9 @@ public class OreTrenchStructure extends Structure {
         boolean alongX = random.nextBoolean();
         int halfLength = 20 + random.nextInt(10);
         int halfWidth = 3 + random.nextInt(2);
-        int depth = 12 + random.nextInt(7);
+        // Cut down to around y 30 (config bottomY, +-3), and always at least 8 blocks into the sea floor.
+        int target = cfg.trench().bottomY() - 3 + random.nextInt(7);
+        int depth = Math.max(8, floor - target);
         long seed = random.nextLong();
         BlockPos centre = new BlockPos(x, floor, z);
         return Optional.of(new GenerationStub(centre, builder -> builder.addPiece(new OreTrenchPiece(

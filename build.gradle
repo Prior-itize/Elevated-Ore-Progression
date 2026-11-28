@@ -62,7 +62,18 @@ neoForge {
     }
 }
 
+configurations {
+    // Sable (the physics library under Create Aeronautics) is an optional compile-time dependency only.
+    sableApi { transitive = false }
+}
+
 dependencies {
+    sableApi("maven.modrinth:sable:${sable_version}")
+    compileOnly("maven.modrinth:sable:${sable_version}") { transitive = false }
+    // Sable's own API types (SubLevelAccess, Pose3d) live in its bundled sable-companion jar.
+    compileOnly files({
+        zipTree(configurations.sableApi.singleFile).matching { include 'META-INF/jarjar/sable-companion-*.jar' }.singleFile
+    })
     implementation("com.simibubi.create:create-1.21.1:${create_version}") { transitive = false }
     implementation("net.createmod.ponder:ponder-neoforge:${ponder_version}")
     compileOnly("dev.engine-room.flywheel:flywheel-neoforge-api-1.21.1:${flywheel_version}")

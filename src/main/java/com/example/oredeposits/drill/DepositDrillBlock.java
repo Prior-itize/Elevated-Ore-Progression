@@ -1,6 +1,10 @@
 package com.example.oredeposits.drill;
 
 import com.example.oredeposits.registry.ModBlockEntities;
+import com.example.oredeposits.registry.ModBlocks;
+import com.example.oredeposits.registry.ModDataComponents;
+import com.example.oredeposits.registry.ModItems;
+import com.simibubi.create.content.equipment.wrench.WrenchItem;
 import com.simibubi.create.AllShapes;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
@@ -22,6 +26,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -59,8 +72,52 @@ public class DepositDrillBlock extends DirectionalKineticBlock implements IBE<De
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        int uses = stack.getOrDefault(ModDataComponents.BIT_USES.get(), ModDataComponents.MAX_BIT_USES);
+        tooltip.add(Component.translatable("oredeposits.drill.bit", uses, ModDataComponents.MAX_BIT_USES)
+                .withStyle(uses > 2 ? ChatFormatting.AQUA : ChatFormatting.RED));
+        tooltip.add(Component.translatable("oredeposits.drill.bit.hint").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("oredeposits.drill.tooltip.1").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("oredeposits.drill.tooltip.2").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("oredeposits.drill.tooltip.3").withStyle(ChatFormatting.GRAY));
+    }
+
+    /**
+     * Mining the drill wears the bit: the dropped drill has one use fewer. At 0 the bit is gone and the
+     * drill drops as an Incomplete Drill.
+     */
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        int uses = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof DepositDrillBlockEntity be
+                ? be.getBitUses() : ModDataComponents.MAX_BIT_USES;
+        return List.of(wornDrop(uses));
+    }
+
+    public static ItemStack wornDrop(int usesBefore) {
+        int left = usesBefore - 1;
+        if (left <= 0)
+            return new ItemStack(ModItems.INCOMPLETE_DRILL.get());
+        ItemStack stack = new ItemStack(ModItems.DEPOSIT_DRILL.get());
+        stack.set(ModDataComponents.BIT_USES.get(), left);
+        return stack;
+    }
+
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                              InteractionHand hand, BlockHitResult hit) {
+        // Let the wrench (and other tools that act on blocks) do their thing; anything else opens the screen.
+        if (stack.getItem() instanceof WrenchItem || player.isShiftKeyDown())
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!(level.getBlockEntity(pos) instanceof DepositDrillBlockEntity be))
+            return InteractionResult.PASS;
+        if (!level.isClientSide)
+            player.openMenu(new SimpleMenuProvider((id, inv, p) -> new DrillMenu(id, inv, be),
+                    Component.translatable("oredeposits.gui.title")));
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

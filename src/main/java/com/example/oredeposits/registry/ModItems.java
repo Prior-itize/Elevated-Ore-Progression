@@ -42,7 +42,11 @@ public final class ModItems {
     public static final DeferredItem<SequencedAssemblyItem> INCOMPLETE_DIAMOND_DRILL_BIT =
             ITEMS.registerItem("incomplete_diamond_drill_bit", SequencedAssemblyItem::new);
 
-    public static final DeferredItem<BlockItem> DEPOSIT_DRILL = ITEMS.registerSimpleBlockItem(ModBlocks.DEPOSIT_DRILL);
+    /** Carries its bit's uses left (8/8 when new) in {@link ModDataComponents#BIT_USES}. */
+    public static final DeferredItem<BlockItem> DEPOSIT_DRILL = ITEMS.registerItem("deposit_drill",
+            props -> new BlockItem(ModBlocks.DEPOSIT_DRILL.get(),
+                    props.component(ModDataComponents.BIT_USES.get(), ModDataComponents.MAX_BIT_USES)));
+    public static final DeferredItem<BlockItem> INCOMPLETE_DRILL = ITEMS.registerSimpleBlockItem(ModBlocks.INCOMPLETE_DRILL);
 
     /** Keeps Bore Mechanisms from older worlds: they load as Drill Cores. */
     public static void registerAliases() {

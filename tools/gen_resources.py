@@ -40,6 +40,25 @@ lang = {"itemGroup.oredeposits": "Elevated: Ore Progression", "block.oredeposits
         "oredeposits.drill.deposit.bottomless": "Deposit: bottomless",
         "oredeposits.drill.tooltip.1": "Point the head at a deposit and power the shaft on the back.",
         "oredeposits.drill.tooltip.2": "Outputs into a container on any of the other four sides.",
+        "oredeposits.drill.tooltip.3": "Right-click it for drill info and ship docking.",
+        "oredeposits.drill.bit": "Drill Bit: %s/%s",
+        "oredeposits.drill.bit.hint": "Loses 1/8 each time the drill is mined. At 0 it breaks off.",
+        "oredeposits.incomplete_drill.tooltip": "Use a Diamond Drill Bit on it once placed, or craft them together.",
+        "oredeposits.incomplete_drill.needs_bit": "Needs a Diamond Drill Bit",
+        "oredeposits.drill.speed": "Speed: %s RPM (%s%% drilling speed)",
+        "oredeposits.drill.rate": "Rate: %s s per block",
+        "oredeposits.gui.title": "Deposit Drill",
+        "oredeposits.gui.status": "Status: %s",
+        "oredeposits.gui.stress": "Stress: %s SU",
+        "oredeposits.gui.deposit.none": "Deposit: none in front of the head",
+        "oredeposits.gui.ship.yes": "On a ship: yes",
+        "oredeposits.gui.ship.no": "On a ship: no",
+        "oredeposits.gui.redstone.on": "Redstone: powered",
+        "oredeposits.gui.redstone.off": "Redstone: off",
+        "oredeposits.gui.docked": "Docked to the deposit",
+        "oredeposits.gui.dock.on": "Dock with redstone: ON",
+        "oredeposits.gui.dock.off": "Dock with redstone: OFF",
+        "oredeposits.gui.dock.help": "On a ship, a redstone signal locks the ship to the deposit it touches.",
         "oredeposits.deposit.tooltip.finite": "Finite: rolls a size when first drilled, then turns to stone",
         "oredeposits.deposit.tooltip.tier": "%s: %s units",
         "oredeposits.tier.small": "Small",
@@ -47,7 +66,7 @@ lang = {"itemGroup.oredeposits": "Elevated: Ore Progression", "block.oredeposits
         "oredeposits.tier.large": "Large",
         "oredeposits.tier.gigantic": "GIGANTIC",
         "oredeposits.deposit.tooltip.bottomless": "Bottomless: never runs out, but drills 3x slower",
-        "oredeposits.deposit.tooltip.bottomless_where": "Found in deep ocean trenches and under cave lava lakes",
+        "oredeposits.deposit.tooltip.bottomless_where": "Found in ocean trenches and under cave lava lakes",
         "oredeposits.deposit.tooltip.drill": "Drops nothing when broken. Mine it with a Deposit Drill."}
 
 deposit_blocks = []
@@ -55,7 +74,8 @@ for m, (name, rgb, result, chance, biomes) in MINERALS.items():
     for prefix in ["", "bottomless_"]:
         b = f"{prefix}{m}_deposit"
         deposit_blocks.append(f"{MOD}:{b}")
-        w(f"{A}/blockstates/{b}.json", {"variants": {"": {"model": f"{MOD}:block/{b}"}}})
+        if not prefix:  # bottomless blockstates (with their palettes) come from tools/gen_textures.py
+            w(f"{A}/blockstates/{b}.json", {"variants": {"": {"model": f"{MOD}:block/{b}"}}})
         # models/block/{b}.json (real ore texture + our overlay) comes from tools/gen_textures.py
         w(f"{A}/models/item/{b}.json", {"parent": f"{MOD}:block/{b}"})
         # Breakable, drops nothing: an explicit empty loot table.
@@ -83,14 +103,22 @@ for m, (name, rgb, result, chance, biomes) in MINERALS.items():
 w(f"{D}/{MOD}/loot_table/blocks/deposit_drill.json", {"type": "minecraft:block", "pools": [{
     "rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:deposit_drill"}],
     "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-# Drill recipe: Copper Rig with a Drill Core and a Diamond Drill Bit (DarkSlime, 2026-11-28).
-w(f"{D}/{MOD}/recipe/deposit_drill.json", {
+# Drill recipes (0.8.0): the shaped recipe makes the Incomplete Drill (no bit). A Diamond Drill Bit is either
+# used on the placed Incomplete Drill, or crafted together with it here, giving a drill with a full 8/8 bit.
+w(f"{D}/{MOD}/recipe/incomplete_drill.json", {
     "type": "minecraft:crafting_shaped", "category": "misc",
-    "pattern": ["SCS", "PBP", "SDS"],
+    "pattern": ["SCS", "PBP", "SSS"],
     "key": {"S": {"item": "create:copper_sheet"}, "C": {"item": "create:copper_casing"},
-            "P": {"item": "create:fluid_pipe"}, "B": {"item": f"{MOD}:drill_core"},
-            "D": {"item": f"{MOD}:diamond_drill_bit"}},
+            "P": {"item": "create:fluid_pipe"}, "B": {"item": f"{MOD}:drill_core"}},
+    "result": {"id": f"{MOD}:incomplete_drill", "count": 1}})
+w(f"{D}/{MOD}/recipe/deposit_drill.json", {
+    "type": "minecraft:crafting_shapeless", "category": "misc",
+    "ingredients": [{"item": f"{MOD}:incomplete_drill"}, {"item": f"{MOD}:diamond_drill_bit"}],
     "result": {"id": f"{MOD}:deposit_drill", "count": 1}})
+w(f"{D}/{MOD}/loot_table/blocks/incomplete_drill.json", {"type": "minecraft:block", "pools": [{
+    "rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:incomplete_drill"}],
+    "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+lang[f"block.{MOD}.incomplete_drill"] = "Incomplete Drill"
 
 
 def seq(item, ingredient, loops, results, steps):
@@ -132,7 +160,7 @@ lang[f"item.{MOD}.incomplete_diamond_drill_bit"] = "Incomplete Diamond Drill Bit
 w(f"{A}/lang/en_us.json", dict(sorted(lang.items())))
 
 # Tags: mining, and keep deposits out of contraptions, Create drills and Aeronautics/Simulated assembly.
-w(f"{D}/minecraft/tags/block/mineable/pickaxe.json", {"replace": False, "values": deposit_blocks + [f"{MOD}:deposit_drill"] + [f"{MOD}:{m}_rich_cobblestone" for m in MINERALS]})
+w(f"{D}/minecraft/tags/block/mineable/pickaxe.json", {"replace": False, "values": deposit_blocks + [f"{MOD}:deposit_drill", f"{MOD}:incomplete_drill"] + [f"{MOD}:{m}_rich_cobblestone" for m in MINERALS]})
 w(f"{D}/minecraft/tags/block/needs_stone_tool.json", {"replace": False, "values": deposit_blocks})
 for path in ["create/tags/block/non_movable.json", "create/tags/block/non_breakable.json", "simulated/tags/block/non_movable.json"]:
     w(f"{D}/{path}", {"replace": False, "values": [{"id": b, "required": False} for b in deposit_blocks]})

@@ -3,7 +3,9 @@ package com.example.oredeposits;
 import com.example.oredeposits.registry.ModBlockEntities;
 import com.example.oredeposits.registry.ModBlocks;
 import com.example.oredeposits.registry.ModCreativeTabs;
+import com.example.oredeposits.registry.ModDataComponents;
 import com.example.oredeposits.registry.ModItems;
+import com.example.oredeposits.registry.ModMenus;
 import com.example.oredeposits.worldgen.ModFeatures;
 import com.example.oredeposits.worldgen.WorldgenConfig;
 import com.simibubi.create.api.stress.BlockStressValues;
@@ -15,6 +17,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
@@ -30,12 +33,18 @@ public class OreDepositsMod {
         ModItems.ITEMS.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModCreativeTabs.TABS.register(modBus);
+        ModDataComponents.COMPONENTS.register(modBus);
+        ModMenus.MENUS.register(modBus);
         ModFeatures.register(modBus);
         ModItems.registerAliases();
 
         container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
 
         modBus.addListener(this::commonSetup);
+        modBus.addListener((ModConfigEvent.Loading e) -> {
+            if (e.getConfig().getSpec() == Config.SPEC)
+                Config.migrate();
+        });
         // The worldgen table (config/oredeposits-worldgen.json) is read when a server starts and again on /reload.
         NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent e) -> {
             WorldgenConfig.load();
