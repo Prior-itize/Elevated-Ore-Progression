@@ -155,7 +155,7 @@ without an extra dependency.
 - **Multiplayer.** Checked on a dedicated server with a client connected over the network (see Testing). The
   worldgen config is server-side only; clients don't need it.
 
-## 0.8.0 changes
+## 0.8.0 / 0.8.1 changes
 
 - **Deposit sizes**: Small 128, Moderate 256, Large 512, GIGANTIC 768 units. A config still on the old defaults
   (1024 / 4096 / 8192 / 12288) is moved to the new ones when it loads; custom values are kept.
@@ -175,11 +175,11 @@ without an extra dependency.
   1 block per second on finite deposits (3 s on bottomless).
 - **Ocean trenches** now spawn in any ocean (`#minecraft:is_ocean`, `#c:is_ocean`) with at least 8 blocks of water,
   and are cut down to about y 30 (`oceanTrench.bottomY`, +-3; always at least 8 blocks into the floor).
-- **Bottomless veins.** Every bottomless deposit has a vein of bottomless deposit blocks straight down to y -63,
-  replacing stone and bedrock above the bottom layer. Caves and fluids it passes are left alone, and the y -64
-  bedrock floor is never touched, so no one can dig to the void.
+- **Bottomless deposits and bedrock** (0.8.1). A lava-lake deposit whose spot is bedrock now replaces that bedrock
+  (bedrock palette) instead of being lost to it. The y -64 bottom layer is never replaced, so no one can dig to the
+  void. (0.8.0 briefly gave every bottomless deposit a vein down to y -63; that was removed in 0.8.1.)
 - **Bottomless palettes**: deepslate (old deposits), tuff (trenches), blackstone (lava lakes) and bedrock (where the
-  vein replaced bedrock).
+  deposit replaced bedrock).
 
 ## Config
 

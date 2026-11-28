@@ -2,7 +2,7 @@ package com.example.oredeposits.worldgen.trench;
 
 import com.example.oredeposits.mineral.Mineral;
 import com.example.oredeposits.deposit.BottomlessDepositBlock;
-import com.example.oredeposits.worldgen.BottomlessVein;
+import com.example.oredeposits.worldgen.BottomlessPlacer;
 import com.example.oredeposits.worldgen.ModFeatures;
 
 import net.minecraft.core.BlockPos;
@@ -59,8 +59,7 @@ public class OreTrenchPiece extends StructurePiece {
     private static BoundingBox box(BlockPos c, boolean alongX, int halfLength, int halfWidth, int depth, int minY) {
         int across = halfWidth + 2;
         int dx = alongX ? halfLength : across, dz = alongX ? across : halfLength;
-        // reaches the world bottom: the deposit's vein runs down to the layer above it
-        return new BoundingBox(c.getX() - dx, minY, c.getZ() - dz,
+        return new BoundingBox(c.getX() - dx, Math.max(minY + 1, c.getY() - depth - 16), c.getZ() - dz,
                 c.getX() + dx, c.getY() + 12, c.getZ() + dz);
     }
 
@@ -111,7 +110,7 @@ public class OreTrenchPiece extends StructurePiece {
             }
         }
         if (depositAt != null)
-            BottomlessVein.place(level, depositAt, mineral, BottomlessDepositBlock.Palette.TUFF);
+            BottomlessPlacer.place(level, depositAt, mineral, BottomlessDepositBlock.Palette.TUFF);
     }
 
     private BlockState floorBlock(int x, int z, int y) {

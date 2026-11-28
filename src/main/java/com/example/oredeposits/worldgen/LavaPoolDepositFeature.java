@@ -114,8 +114,7 @@ public class LavaPoolDepositFeature extends Feature<NoneFeatureConfiguration> {
         Mineral mineral = WorldgenConfig.pickWeighted(cfg.ores(), random);
         if (mineral == null)
             return false;
-        BottomlessVein.place(level, best, mineral, BottomlessDepositBlock.Palette.BLACKSTONE);
-        return true;
+        return BottomlessPlacer.place(level, best, mineral, BottomlessDepositBlock.Palette.BLACKSTONE);
     }
 
     private static boolean isLavaSource(FluidState fluid) {

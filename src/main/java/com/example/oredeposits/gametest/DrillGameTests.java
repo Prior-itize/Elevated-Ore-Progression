@@ -14,7 +14,7 @@ import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlockEntity;
 import com.example.oredeposits.deposit.BottomlessDepositBlock;
 import com.example.oredeposits.registry.ModDataComponents;
-import com.example.oredeposits.worldgen.BottomlessVein;
+import com.example.oredeposits.worldgen.BottomlessPlacer;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -191,22 +191,23 @@ public class DrillGameTests {
         h.succeed();
     }
 
-    /** A bottomless vein runs to the layer above the world bottom, through bedrock, and keeps the bottom layer. */
+    /** A bottomless deposit on bedrock replaces it (bedrock palette), but never the bottom layer. */
     @GameTest(template = "empty")
-    public static void bottomlessVeinReplacesBedrockAboveTheFloor(GameTestHelper h) {
+    public static void bottomlessDepositReplacesBedrockAboveTheFloor(GameTestHelper h) {
         var level = h.getLevel();
-        BlockPos top = h.absolutePos(DEPOSIT).offset(6, 0, 6);
+        BlockPos col = h.absolutePos(DEPOSIT).offset(6, 0, 6);
         int bottom = level.getMinBuildHeight();
-        for (int y = bottom; y <= bottom + 3; y++)
-            level.setBlock(new BlockPos(top.getX(), y, top.getZ()), Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
-        BottomlessVein.place(level, top, Mineral.ZINC, BottomlessDepositBlock.Palette.TUFF);
-        var bottomless = ModBlocks.BOTTOMLESS_DEPOSITS.get(Mineral.ZINC).get();
-        h.assertTrue(level.getBlockState(new BlockPos(top.getX(), bottom, top.getZ())).is(Blocks.BEDROCK), "bottom layer replaced");
-        var above = level.getBlockState(new BlockPos(top.getX(), bottom + 1, top.getZ()));
-        h.assertTrue(above.is(bottomless) && above.getValue(BottomlessDepositBlock.PALETTE) == BottomlessDepositBlock.Palette.BEDROCK,
-                "bedrock above the bottom should become a bedrock-palette deposit, got " + above);
-        h.assertTrue(level.getBlockState(top).getValue(BottomlessDepositBlock.PALETTE) == BottomlessDepositBlock.Palette.TUFF,
-                "top should use the source palette");
+        BlockPos floor = new BlockPos(col.getX(), bottom, col.getZ()), above = floor.above();
+        level.setBlock(floor, Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        level.setBlock(above, Blocks.BEDROCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        h.assertTrue(!BottomlessPlacer.place(level, floor, Mineral.ZINC, BottomlessDepositBlock.Palette.BLACKSTONE),
+                "the bottom layer must not be replaced");
+        h.assertTrue(level.getBlockState(floor).is(Blocks.BEDROCK), "bottom layer replaced");
+        h.assertTrue(BottomlessPlacer.place(level, above, Mineral.ZINC, BottomlessDepositBlock.Palette.BLACKSTONE), "not placed");
+        var state = level.getBlockState(above);
+        h.assertTrue(state.is(ModBlocks.BOTTOMLESS_DEPOSITS.get(Mineral.ZINC).get())
+                        && state.getValue(BottomlessDepositBlock.PALETTE) == BottomlessDepositBlock.Palette.BEDROCK,
+                "bedrock above the bottom should become a bedrock-palette deposit, got " + state);
         h.succeed();
     }
 }

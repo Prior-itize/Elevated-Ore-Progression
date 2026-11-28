@@ -308,8 +308,8 @@ public final class WorldgenConfig {
                 "bottomless: bottomless deposits only spawn at the bottom of ocean trenches (a structure; spacing is in",
                 "  data/oredeposits/worldgen/structure_set/ore_trench.json) and under lava lakes in caves with at least",
                 "  minLavaBlocks lava source blocks. oceanTrench.minWaterDepth = shallowest sea it can cut into;",
-                "  oceanTrench.bottomY = the y the trench is cut down to (+-3). Each bottomless deposit has a vein down to",
-                "  the layer above the world's bottom block, through any bedrock; the bottom bedrock layer is never replaced."
+                "  oceanTrench.bottomY = the y the trench is cut down to (+-3). A deposit that lands on bedrock replaces it,",
+                "  except the bottom bedrock layer, which is never replaced."
         })
             help.add(line);
         root.add("_help", help);
