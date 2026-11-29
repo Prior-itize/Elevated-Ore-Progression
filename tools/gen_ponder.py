@@ -6,7 +6,7 @@ import gzip, io, json, os, re, struct
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 RES = os.path.join(ROOT, "src/main/resources/assets/oredeposits")
-SRC = os.path.join(ROOT, "src/main/java/com/example/oredeposits/ponder/DrillScenes.java")
+SRC = os.path.join(ROOT, "src/main/java/io/github/prioritize/oredeposits/ponder/DrillScenes.java")
 MOD = "oredeposits"
 MINERALS = ["iron", "copper", "gold", "zinc", "andesite"]
 
