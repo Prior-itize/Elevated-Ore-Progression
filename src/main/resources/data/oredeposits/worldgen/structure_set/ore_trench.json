@@ -6,9 +6,7 @@
     }
   ],
   "placement": {
-    "type": "minecraft:random_spread",
-    "spacing": 32,
-    "separation": 12,
+    "type": "oredeposits:trench_regions",
     "salt": 604129331
   }
 }

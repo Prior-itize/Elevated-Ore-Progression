@@ -160,6 +160,20 @@ without an extra dependency.
 - **Multiplayer.** Checked on a dedicated server with a client connected over the network (see Testing). The
   worldgen config is server-side only; clients don't need it.
 
+## 0.11.0 changes
+
+- **Ocean trench regions.** The world is split into regions of `regionChunks` chunks (15x15). Each region has a
+  `regionChance` (50%) of one trench and never more than one; every 2x2 group of regions (30x30 chunks) always gets at
+  least one if it has deep enough water. A trench only goes under water at least `minWaterDepth` (8) deep in an ocean,
+  river or lake biome (`#oredeposits:has_ore_trench`: vanilla and `#c:` ocean/river/aquatic tags plus `#c:is_lake`).
+  Water depth is read from the world generator's own terrain heights (surface minus floor), not from sea level, so
+  world types with their own terrain such as Archipelago World and lakes above sea level work. The structure set uses
+  a new placement type `oredeposits:trench_regions`; `/locate` points at the trench. Settings in
+  `config/oredeposits-worldgen.json` under `bottomless.oceanTrench`. A game test checks one per region and one per
+  group on a real overworld generator.
+- **Millstone.** Milling rich cobblestone gives 6 to 12 nuggets (6, plus 6 more at 50% each): iron, copper
+  (Create), gold, zinc (Create). Andesite has no nugget and mills into 2 andesite.
+
 ## 0.10.0 changes
 
 - **Deposit Scanner.** Crafted from an electron tube, a compass and four brass sheets
