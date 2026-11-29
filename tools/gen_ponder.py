@@ -85,6 +85,11 @@ for i, m in enumerate(MINERALS):
     b[(i, 1, 3)] = f"{MOD}:bottomless_{m}_deposit[palette=deepslate]"
 write_structure("deposits", S, b)
 
+b = base()
+b.update({(0, 1, 0): f"{MOD}:iron_deposit", (4, 1, 1): f"{MOD}:copper_deposit",
+          (1, 1, 4): f"{MOD}:zinc_deposit", (4, 1, 4): f"{MOD}:bottomless_gold_deposit[palette=deepslate]"})
+write_structure("deposit_scanner", S, b)
+
 # --- lang: scene header and text in call order ---
 src = open(SRC).read()
 lang_path = f"{RES}/lang/en_us.json"

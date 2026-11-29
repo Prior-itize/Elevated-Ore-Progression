@@ -522,7 +522,40 @@ def write_drill_bit():
               {"parent": "minecraft:item/handheld", "textures": {"layer0": f"{MOD}:item/{name}"}})
 
 
+def scanner():
+    """Deposit Scanner: a brass handheld with a green radar screen, chunk grid, sweep and coloured blips."""
+    img = np.zeros((N, N, 4))
+    BR = [(92, 58, 28), (150, 101, 46), (201, 147, 66), (236, 196, 106)]  # brass, dark to light
+    for y in range(2, 15):
+        for x in range(2, 14):
+            edge = x in (2, 13) or y in (2, 14)
+            img[y, x] = (*(BR[0] if edge else BR[2 if (x + y) % 5 else 3]), 255)
+    for y in range(3, 14):                  # bevel
+        img[y, 3] = (*BR[3], 255); img[y, 12] = (*BR[1], 255)
+    for x in range(3, 13):
+        img[3, x] = (*BR[3], 255); img[13, x] = (*BR[1], 255)
+    img[0:2, 11] = (*BR[0], 255); img[0, 11] = (230, 60, 50, 255)  # antenna with a red tip
+    for y in range(4, 11):                  # screen
+        for x in range(4, 12):
+            img[y, x] = (14, 46, 24, 255)
+    for i in range(4, 12):                  # chunk grid
+        img[7, i] = (30, 92, 48, 255)
+        img[i if i < 11 else 10, 8] = (30, 92, 48, 255)
+    for d in range(3):                      # sweep
+        img[7 - d, 8 + d] = (90, 230, 120, 255)
+    img[5, 5] = (90, 220, 90, 255); img[9, 10] = (250, 200, 60, 255); img[5, 10] = (240, 70, 60, 255)
+    img[11, 5] = (60, 170, 70, 255); img[11, 10] = (180, 60, 50, 255)  # buttons
+    return img
+
+
+def write_scanner():
+    save(scanner(), f"{A}/textures/item/deposit_scanner.png")
+    wjson(f"{A}/models/item/deposit_scanner.json",
+          {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/deposit_scanner"}})
+
+
 if __name__ == "__main__":
+    write_scanner()
     write_drill_bit()
     write_deposits()
     write_drill()

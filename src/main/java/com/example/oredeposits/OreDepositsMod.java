@@ -42,6 +42,8 @@ public class OreDepositsMod {
         container.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT_SPEC);
 
         modBus.addListener(this::commonSetup);
+        modBus.addListener(com.example.oredeposits.scanner.DepositScanner::registerPayloads);
+        NeoForge.EVENT_BUS.addListener(com.example.oredeposits.scanner.DepositScanner::onPlayerTick);
         modBus.addListener((ModConfigEvent.Loading e) -> {
             if (e.getConfig().getSpec() == Config.SPEC)
                 Config.migrate();

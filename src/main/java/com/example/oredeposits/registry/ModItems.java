@@ -48,6 +48,10 @@ public final class ModItems {
                     props.component(ModDataComponents.BIT_USES.get(), ModDataComponents.MAX_BIT_USES)));
     public static final DeferredItem<BlockItem> INCOMPLETE_DRILL = ITEMS.registerSimpleBlockItem(ModBlocks.INCOMPLETE_DRILL);
 
+    /** Shows a radar of nearby deposits while held. */
+    public static final DeferredItem<com.example.oredeposits.scanner.DepositScannerItem> DEPOSIT_SCANNER =
+            ITEMS.registerItem("deposit_scanner", com.example.oredeposits.scanner.DepositScannerItem::new);
+
     /** Keeps Bore Mechanisms from older worlds: they load as Drill Cores. */
     public static void registerAliases() {
         ITEMS.addAlias(OreDepositsMod.id("bore_mechanism"), OreDepositsMod.id("drill_core"));

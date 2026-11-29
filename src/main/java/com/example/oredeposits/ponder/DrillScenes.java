@@ -283,4 +283,39 @@ public final class DrillScenes {
         scene.idle(80);
         scene.markAsFinished();
     }
+
+    public static void scanner(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("deposit_scanner", "Finding Deposits with the Scanner");
+        scene.configureBasePlate(0, 0, 5);
+        scene.showBasePlate();
+        scene.idle(10);
+        Vec3 centre = util.vector().topOf(2, 0, 2);
+        scene.overlay().showControls(centre, Pointing.DOWN, 60).rightClick().withItem(stack(ModItems.DEPOSIT_SCANNER.get()));
+        scene.overlay().showText(80)
+                .text("Right-click with the Deposit Scanner to open its radar. It scans the 3x3 chunks around you")
+                .pointAt(centre).placeNearTarget().attachKeyFrame();
+        scene.idle(90);
+        BlockPos[] spots = {new BlockPos(0, 1, 0), new BlockPos(4, 1, 1), new BlockPos(1, 1, 4), new BlockPos(4, 1, 4)};
+        PonderPalette colour = PonderPalette.GREEN;
+        for (int i = 0; i < spots.length; i++) {
+            scene.world().showSection(util.select().position(spots[i]), Direction.DOWN);
+            scene.idle(6);
+            scene.overlay().chaseBoundingBoxOutline(colour, spots[i], new net.minecraft.world.phys.AABB(spots[i]), 140);
+        }
+        scene.idle(10);
+        scene.overlay().showText(90)
+                .text("Every deposit shows up as a dot. Its colour tells the size: green Small, yellow Moderate, orange Large, red GIGANTIC, purple Bottomless")
+                .pointAt(util.vector().topOf(spots[1])).placeNearTarget().attachKeyFrame();
+        scene.idle(100);
+        scene.overlay().showText(80)
+                .text("Hover a dot to see how far away it is and how far above or below you. The sweep lights dots up as it passes")
+                .pointAt(util.vector().topOf(spots[3])).placeNearTarget();
+        scene.idle(90);
+        scene.overlay().showText(70)
+                .text("The radar turns with you, so straight up on the screen is the way you are facing")
+                .independent(20).attachKeyFrame();
+        scene.idle(80);
+        scene.markAsFinished();
+    }
 }

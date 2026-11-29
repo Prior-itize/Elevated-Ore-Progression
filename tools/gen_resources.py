@@ -155,6 +155,31 @@ for old in ("bore_mechanism",):
 lang[f"item.{MOD}.drill_core"] = "Drill Core"
 lang[f"item.{MOD}.incomplete_drill_core"] = "Incomplete Drill Core"
 lang[f"item.{MOD}.diamond_drill_bit"] = "Diamond Drill Bit"
+lang[f"item.{MOD}.deposit_scanner"] = "Deposit Scanner"
+lang.update({
+    f"{MOD}.scanner.tooltip.1": "Right-click to open a radar of the 3x3 chunks around you.",
+    f"{MOD}.scanner.tooltip.2": "Each dot is a deposit, coloured by its size.",
+    f"{MOD}.scanner.title": "Deposit Scanner",
+    f"{MOD}.scanner.scan_deg": "SCAN DEG: %s\u00b0",
+    f"{MOD}.scanner.targets": "TARGETS: %s",
+    f"{MOD}.scanner.range": "RANGE: %s m",
+    f"{MOD}.scanner.nearest": "NEAREST: %s m, y %s",
+    f"{MOD}.scanner.none": "NO DEPOSITS IN RANGE",
+    f"{MOD}.scanner.scanning": "SCANNING...",
+    f"{MOD}.scanner.dot.deposit": "%s deposit",
+    f"{MOD}.scanner.dot.bottomless": "Bottomless deposit",
+    f"{MOD}.scanner.dot.where": "%s m away, y %s (%s)",
+    f"{MOD}.scanner.dot.above": "%s above you",
+    f"{MOD}.scanner.dot.below": "%s below you",
+    f"{MOD}.scanner.dot.level": "at your level",
+    f"{MOD}.scanner.legend.bottomless": "Bottomless",
+})
+# Deposit Scanner: electron tube on top, brass sheets around a compass, another brass sheet below.
+w(f"{D}/{MOD}/recipe/deposit_scanner.json", {
+    "type": "minecraft:crafting_shaped", "category": "equipment",
+    "pattern": [" E ", "BCB", " B "],
+    "key": {"E": {"item": "create:electron_tube"}, "B": {"item": "create:brass_sheet"}, "C": {"item": "minecraft:compass"}},
+    "result": {"id": f"{MOD}:deposit_scanner", "count": 1}})
 lang[f"item.{MOD}.incomplete_diamond_drill_bit"] = "Incomplete Diamond Drill Bit"
 
 w(f"{A}/lang/en_us.json", dict(sorted(lang.items())))

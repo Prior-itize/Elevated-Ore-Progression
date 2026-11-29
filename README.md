@@ -155,6 +155,18 @@ without an extra dependency.
 - **Multiplayer.** Checked on a dedicated server with a client connected over the network (see Testing). The
   worldgen config is server-side only; clients don't need it.
 
+## 0.10.0 changes
+
+- **Deposit Scanner.** Crafted from an electron tube, a compass and four brass sheets
+  (` E ` / `BCB` / ` B `). Right-click it to open a sonar screen: green rings and crosshair, a turning sweep, and a
+  dot for every deposit in the 3x3 chunks around you (the faint grid is those chunks). Dot colour is the size: green
+  Small, yellow Moderate, orange Large, red GIGANTIC, purple Bottomless. "SCAN DEG" and "TARGETS" sit on top with the
+  range and the nearest deposit. Hover a dot for its size, distance, height and whether it is above or below you. The
+  radar turns with you (up is the way you face, "N" marks north). It keeps updating while held and closes if you put
+  it away. Ponder scene included.
+- **Config**: server `scanner` category (enabled, radiusChunks 1 = 3x3 up to 4 = 9x9, intervalTicks, showsBottomless);
+  client `radar` category (headingUp, sweepSeconds, legend).
+
 ## 0.9.0 changes
 
 - **Ponder scenes** (hold W over an item, like Create): making the Drill Core, making the Diamond Drill Bit,

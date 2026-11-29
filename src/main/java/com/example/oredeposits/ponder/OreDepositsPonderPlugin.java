@@ -35,11 +35,15 @@ public class OreDepositsPonderPlugin implements PonderPlugin {
                 .addStoryBoard("drill_usage", DrillScenes::usage)
                 .addStoryBoard("drill_docking", DrillScenes::screenAndDocking);
 
+        helper.forComponents(id(ModItems.DEPOSIT_SCANNER.get()))
+                .addStoryBoard("deposit_scanner", DrillScenes::scanner);
+
         List<ResourceLocation> deposits = new ArrayList<>();
         ModItems.DEPOSIT_ITEMS.values().forEach(i -> deposits.add(id(i.get())));
         ModItems.BOTTOMLESS_DEPOSIT_ITEMS.values().forEach(i -> deposits.add(id(i.get())));
         helper.forComponents(deposits)
                 .addStoryBoard("deposits", DrillScenes::deposits)
-                .addStoryBoard("drill_usage", DrillScenes::usage);
+                .addStoryBoard("drill_usage", DrillScenes::usage)
+                .addStoryBoard("deposit_scanner", DrillScenes::scanner);
     }
 }

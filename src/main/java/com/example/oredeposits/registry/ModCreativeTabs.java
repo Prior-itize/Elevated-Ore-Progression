@@ -20,6 +20,7 @@ public final class ModCreativeTabs {
                     .displayItems((params, output) -> {
                         output.accept(ModItems.DEPOSIT_DRILL.get());
                         output.accept(ModItems.INCOMPLETE_DRILL.get());
+                        output.accept(ModItems.DEPOSIT_SCANNER.get());
                         output.accept(ModItems.DRILL_CORE.get());
                         output.accept(ModItems.DIAMOND_DRILL_BIT.get());
                         for (Mineral m : Mineral.values()) output.accept(ModItems.DEPOSIT_ITEMS.get(m).get());
