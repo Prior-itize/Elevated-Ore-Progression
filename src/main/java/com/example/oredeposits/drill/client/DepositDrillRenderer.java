@@ -29,7 +29,7 @@ public class DepositDrillRenderer extends KineticBlockEntityRenderer<DepositDril
             return;
         BlockState state = getRenderedBlockState(be);
         Direction.Axis axis = getRotationAxisOf(be);
-        float angle = be.isRunning() ? getAngleForBe(be, be.getBlockPos(), axis) : 0;
+        float angle = be.isRunning() && com.example.oredeposits.Config.get(com.example.oredeposits.Config.DRILL_HEAD_ANIMATION) ? getAngleForBe(be, be.getBlockPos(), axis) : 0;
         kineticRotationTransform(getRotatedModel(be, state), be, axis, angle, light)
                 .renderInto(ms, buffer.getBuffer(getRenderType(be, state)));
     }

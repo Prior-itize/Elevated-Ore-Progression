@@ -60,7 +60,7 @@ public class DepositDrillBlock extends DirectionalKineticBlock implements IBE<De
     /** Light for a given rotation speed: 0 unpowered, about 4 at 16 RPM, 9 at 128 RPM, 15 at 256 RPM. */
     public static int lightForSpeed(float speed) {
         float rpm = Math.abs(speed);
-        if (rpm == 0)
+        if (rpm == 0 || !com.example.oredeposits.Config.get(com.example.oredeposits.Config.DRILL_GLOWS))
             return 0;
         return Math.max(1, Math.min(15, Math.round(3 + rpm / 256f * 12)));
     }
@@ -75,6 +75,8 @@ public class DepositDrillBlock extends DirectionalKineticBlock implements IBE<De
         int uses = stack.getOrDefault(ModDataComponents.BIT_USES.get(), ModDataComponents.MAX_BIT_USES);
         tooltip.add(Component.translatable("oredeposits.drill.bit", uses, ModDataComponents.MAX_BIT_USES)
                 .withStyle(uses > 2 ? ChatFormatting.AQUA : ChatFormatting.RED));
+        if (!com.example.oredeposits.Config.get(com.example.oredeposits.Config.SHOW_ITEM_TOOLTIPS))
+            return;
         tooltip.add(Component.translatable("oredeposits.drill.bit.hint").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("oredeposits.drill.tooltip.1").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("oredeposits.drill.tooltip.2").withStyle(ChatFormatting.GRAY));
@@ -93,7 +95,12 @@ public class DepositDrillBlock extends DirectionalKineticBlock implements IBE<De
     }
 
     public static ItemStack wornDrop(int usesBefore) {
-        int left = usesBefore - 1;
+        if (!com.example.oredeposits.Config.get(com.example.oredeposits.Config.BIT_WEAR)) {
+            ItemStack same = new ItemStack(ModItems.DEPOSIT_DRILL.get());
+            same.set(ModDataComponents.BIT_USES.get(), Math.max(1, usesBefore));
+            return same;
+        }
+        int left = usesBefore - com.example.oredeposits.Config.get(com.example.oredeposits.Config.BIT_USES_LOST_PER_MINING);
         if (left <= 0)
             return new ItemStack(ModItems.INCOMPLETE_DRILL.get());
         ItemStack stack = new ItemStack(ModItems.DEPOSIT_DRILL.get());

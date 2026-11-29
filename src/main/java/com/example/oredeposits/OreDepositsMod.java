@@ -38,7 +38,8 @@ public class OreDepositsMod {
         ModFeatures.register(modBus);
         ModItems.registerAliases();
 
-        container.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        container.registerConfig(ModConfig.Type.SERVER, Config.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, Config.CLIENT_SPEC);
 
         modBus.addListener(this::commonSetup);
         modBus.addListener((ModConfigEvent.Loading e) -> {
@@ -50,17 +51,20 @@ public class OreDepositsMod {
             WorldgenConfig.load();
             WorldgenConfig.get().reportUncovered(e.getServer().registryAccess());
         });
+        NeoForge.EVENT_BUS.addListener(com.example.oredeposits.deposit.DepositBlock::onBreak);
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) ->
                 e.addListener((ResourceManagerReloadListener) rm -> WorldgenConfig.load()));
 
-        if (FMLEnvironment.dist == Dist.CLIENT)
+        if (FMLEnvironment.dist == Dist.CLIENT) {
             com.example.oredeposits.drill.client.ModPartialModels.init();
+            com.example.oredeposits.drill.client.ClientSetup.registerConfigScreen(container);
+        }
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
         // Addons cannot use CStress.setImpact (Create asserts the builder is its own); use the API registry.
         event.enqueueWork(() -> BlockStressValues.IMPACTS.register(ModBlocks.DEPOSIT_DRILL.get(),
-                () -> Config.DRILL_STRESS_IMPACT.get()));
+                () -> Config.get(Config.DRILL_STRESS_IMPACT)));
     }
 
     public static ResourceLocation id(String path) {

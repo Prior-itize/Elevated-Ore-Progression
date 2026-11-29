@@ -42,6 +42,8 @@ public class LavaPoolDepositFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource random = context.random();
         if (context.level().getLevel().dimension() != Level.OVERWORLD)
             return false; // added to every biome so custom world types (Archipelago World) are covered; overworld only
+        if (!com.example.oredeposits.Config.get(com.example.oredeposits.Config.LAVA_LAKE_DEPOSITS))
+            return false;
         WorldgenConfig.LavaPools cfg = WorldgenConfig.get().lavaPools();
         if (cfg.ores().isEmpty() || random.nextDouble() >= cfg.chancePerChunk())
             return false;

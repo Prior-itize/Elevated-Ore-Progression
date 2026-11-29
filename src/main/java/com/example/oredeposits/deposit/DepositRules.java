@@ -8,7 +8,7 @@ public final class DepositRules {
     private DepositRules() {}
 
     public static int cycleTicks(boolean bottomless) {
-        return bottomless ? Config.BOTTOMLESS_CYCLE_TICKS.get() : Config.FINITE_CYCLE_TICKS.get();
+        return Config.get(bottomless ? Config.BOTTOMLESS_CYCLE_TICKS : Config.FINITE_CYCLE_TICKS);
     }
 
 }

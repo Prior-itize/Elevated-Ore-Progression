@@ -63,7 +63,7 @@ public class DrillMenu extends AbstractContainerMenu {
             }
 
             private int stress() {
-                return (int) Math.round(Config.DRILL_STRESS_IMPACT.get() * Math.abs(drill.getSpeed()));
+                return (int) Math.round(Config.get(Config.DRILL_STRESS_IMPACT) * Math.abs(drill.getSpeed()));
             }
 
             @Override

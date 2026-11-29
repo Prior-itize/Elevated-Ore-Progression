@@ -1,5 +1,7 @@
 package com.example.oredeposits.deposit;
 
+import com.example.oredeposits.Config;
+
 import com.example.oredeposits.registry.ModBlockEntities;
 
 import net.minecraft.core.BlockPos;
@@ -85,20 +87,28 @@ public class DepositBlockEntity extends BlockEntity {
      * @return true if a unit was taken
      */
     public boolean extractOne() {
+        return extract(1) == 1;
+    }
+
+    /** Takes up to {@code n} units; returns how many were taken. An emptied deposit turns into the depleted block. */
+    public int extract(int n) {
         if (level == null || level.isClientSide)
-            return false;
+            return 0;
         ensureInitialized();
-        if (remaining <= 0)
-            return false;
-        remaining--;
+        int taken = Math.min(n, remaining);
+        if (taken <= 0)
+            return 0;
+        remaining -= taken;
         setChanged();
         if (remaining == 0)
             deplete(level, worldPosition);
-        return true;
+        return taken;
     }
 
     private static void deplete(Level level, BlockPos pos) {
-        level.setBlock(pos, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        Block block = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getOptional(
+                net.minecraft.resources.ResourceLocation.tryParse(Config.get(Config.DEPLETED_BLOCK))).orElse(Blocks.STONE);
+        level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_ALL);
     }
 
     @Override

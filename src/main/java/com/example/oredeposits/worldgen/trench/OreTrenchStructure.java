@@ -28,6 +28,8 @@ public class OreTrenchStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
+        if (!com.example.oredeposits.Config.get(com.example.oredeposits.Config.OCEAN_TRENCHES))
+            return Optional.empty();
         int x = context.chunkPos().getMiddleBlockX(), z = context.chunkPos().getMiddleBlockZ();
         // top solid block of the sea floor
         int floor = context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG,

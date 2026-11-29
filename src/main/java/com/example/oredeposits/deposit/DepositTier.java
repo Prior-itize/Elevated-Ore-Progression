@@ -14,11 +14,11 @@ public enum DepositTier {
     GIGANTIC;
 
     public int amount() {
-        return Config.TIER_AMOUNTS.get(this).get();
+        return Config.get(Config.TIER_AMOUNTS.get(this));
     }
 
     public int weight() {
-        return Config.TIER_WEIGHTS.get(this).get();
+        return Config.get(Config.TIER_WEIGHTS.get(this));
     }
 
     public String id() {

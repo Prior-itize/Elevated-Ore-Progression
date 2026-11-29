@@ -155,6 +155,23 @@ without an extra dependency.
 - **Multiplayer.** Checked on a dedicated server with a client connected over the network (see Testing). The
   worldgen config is server-side only; clients don't need it.
 
+## 0.9.0 changes
+
+- **Ponder scenes** (hold W over an item, like Create): making the Drill Core, making the Diamond Drill Bit,
+  assembling the drill and bit durability, mining deposits with the drill, the drill screen and docking ships,
+  and the deposit types. Schematics and their lang text come from `tools/gen_ponder.py` (run after
+  `gen_resources.py`).
+- **Config screen and categories.** The Mods list's Config button opens Create's config screen. Settings moved to a
+  **server** config (`<world>/serverconfig/oredeposits-server.toml`, synced to players) with categories:
+  `deposits` (tier sizes and weights, depleted block, whether players can break deposits), `drill` (`speed`:
+  full-speed RPM, minimum RPM, cycle times, items per cycle; stress impact; glow; `bit`: wear on/off, uses lost per
+  mining), `ships` (drilling on ships, docking), `worldgen` (surface clusters, ocean trenches, lava-lake deposits on
+  or off). A **client** config has goggle info, item tooltips and the head animation. The old
+  `config/oredeposits-common.toml` is no longer read.
+- **Deposits can't be moved by contraptions or ships.** They were already tagged `create:non_movable` and
+  `simulated:non_movable`; a game test now glues a ship over deposits and assembles it the way the Physics
+  Assembler does, and checks the deposits stay (`./gradlew runGameTestServer -PwithAeronautics`).
+
 ## 0.8.0 / 0.8.1 changes
 
 - **Deposit sizes**: Small 128, Moderate 256, Large 512, GIGANTIC 768 units. A config still on the old defaults
@@ -183,7 +200,7 @@ without an extra dependency.
 
 ## Config
 
-`config/oredeposits-common.toml`: per-tier `amount` and `weight`, `finiteCycleTicks`, `bottomlessCycleTicks`,
+`<world>/serverconfig/oredeposits-server.toml` (since 0.9.0; see above): per-tier `amount` and `weight`, `finiteCycleTicks`, `bottomlessCycleTicks`,
 `stressImpact`. `config/oredeposits-worldgen.json`: everything about where deposits spawn (see 0.7.0 above).
 
 ## Not done yet

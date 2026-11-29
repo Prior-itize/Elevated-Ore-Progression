@@ -132,7 +132,7 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
 
     /** 0..1: how fast the drill works at its current speed. Full speed (1 block/s on finite deposits) at the config RPM. */
     public float speedFactor() {
-        float full = (float) Config.FULL_SPEED_RPM.get().doubleValue();
+        float full = Config.get(Config.FULL_SPEED_RPM);
         return full <= 0 ? 1 : Math.min(1f, Math.abs(getSpeed()) / full);
     }
 
@@ -141,7 +141,8 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     }
 
     private boolean hasPower() {
-        return getSpeed() != 0 && !isOverStressed() && isSpeedRequirementFulfilled();
+        return getSpeed() != 0 && Math.abs(getSpeed()) >= Config.get(Config.MIN_RPM)
+                && !isOverStressed() && isSpeedRequirementFulfilled();
     }
 
     @Override
@@ -183,7 +184,8 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
 
     /** Docks the ship to the deposit while on a ship, docking is enabled and a redstone signal is on. */
     private void updateDocking() {
-        boolean want = dockWithRedstone && onShip && powered
+        boolean want = dockWithRedstone && onShip && powered && Config.get(Config.SHIP_DOCKING)
+                && Config.get(Config.DRILL_ON_SHIPS)
                 && level.getBlockState(depositPos()).getBlock() instanceof DepositBlock;
         if (want && !SableCompat.isDocked(dockHandle)) {
             dockHandle = SableCompat.dock(level, worldPosition, getFacing());
@@ -216,7 +218,7 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     private Status runCycle() {
         BlockPos depositPos = depositPos();
         BlockState depositState = level.getBlockState(depositPos);
-        if (!(depositState.getBlock() instanceof DepositBlock deposit))
+        if (!(depositState.getBlock() instanceof DepositBlock deposit) || onShip && !Config.get(Config.DRILL_ON_SHIPS))
             return pause(Status.NO_DEPOSIT, true);
 
         @Nullable DepositBlockEntity depositBE = null;
@@ -238,12 +240,15 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
         }
 
         // Cycle complete: output first, so a full container pauses without consuming the deposit.
-        ItemStack output = new ItemStack(ModItems.RICH_COBBLESTONE.get(deposit.mineral()).get());
+        int count = Config.get(Config.ITEMS_PER_CYCLE);
+        if (depositBE != null)
+            count = Math.min(count, depositBE.getRemaining());
+        ItemStack output = new ItemStack(ModItems.RICH_COBBLESTONE.get(deposit.mineral()).get(), count);
         IItemHandler target = DrillOutput.findAccepting(level, worldPosition, getFacing(), output);
         if (target == null)
             return Status.OUTPUT_BLOCKED;
 
-        if (depositBE != null && !depositBE.extractOne())
+        if (depositBE != null && depositBE.extract(count) <= 0)
             return pause(Status.NO_DEPOSIT, true);
         DrillOutput.insert(target, output);
         progress = 0;
@@ -368,7 +373,9 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         // Create's base adds "Kinetic Stats / Stress Impact: N su". Works with engineer's goggles and, through
         // Create's goggle predicate, the Aeronautics aviator's goggles.
-        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        boolean base = super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        if (!Config.get(Config.SHOW_GOGGLE_INFO))
+            return base;
 
         tooltip.add(Component.literal("    ")
                 .append(Component.translatable("block.oredeposits.deposit_drill")).withStyle(ChatFormatting.WHITE));

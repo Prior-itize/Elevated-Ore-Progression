@@ -30,6 +30,13 @@ public final class ClientSetup {
         event.registerBlockEntityRenderer(ModBlockEntities.DEPOSIT_DRILL.get(), DepositDrillRenderer::new);
     }
 
+    /** The Mods list's "Config" button opens Create's config screen for this mod. */
+    public static void registerConfigScreen(net.neoforged.fml.ModContainer container) {
+        net.createmod.ponder.foundation.PonderIndex.addPlugin(new com.example.oredeposits.ponder.OreDepositsPonderPlugin());
+        container.registerExtensionPoint(net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                (mod, parent) -> new net.createmod.catnip.config.ui.BaseConfigScreen(parent, OreDepositsMod.MOD_ID));
+    }
+
     @SubscribeEvent
     public static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.DRILL.get(), DrillScreen::new);

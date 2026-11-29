@@ -98,6 +98,8 @@ public class IncompleteDrillBlock extends DirectionalBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        if (!com.example.oredeposits.Config.get(com.example.oredeposits.Config.SHOW_ITEM_TOOLTIPS))
+            return;
         tooltip.add(Component.translatable("oredeposits.incomplete_drill.needs_bit").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("oredeposits.incomplete_drill.tooltip").withStyle(ChatFormatting.GRAY));
     }

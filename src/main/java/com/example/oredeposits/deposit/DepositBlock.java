@@ -40,8 +40,26 @@ public class DepositBlock extends Block {
         return bottomless;
     }
 
+    /** Config playersCanBreakDeposits: off makes deposits unbreakable for survival players. */
+    @Override
+    protected float getDestroyProgress(BlockState state, net.minecraft.world.entity.player.Player player,
+                                       net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos) {
+        if (!player.isCreative() && !com.example.oredeposits.Config.get(com.example.oredeposits.Config.PLAYERS_CAN_BREAK_DEPOSITS))
+            return 0;
+        return super.getDestroyProgress(state, player, level, pos);
+    }
+
+    /** Backs up {@link #getDestroyProgress} on the server (e.g. instant-break tools from other mods). */
+    public static void onBreak(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent event) {
+        if (event.getState().getBlock() instanceof DepositBlock && !event.getPlayer().isCreative()
+                && !com.example.oredeposits.Config.get(com.example.oredeposits.Config.PLAYERS_CAN_BREAK_DEPOSITS))
+            event.setCanceled(true);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        if (!com.example.oredeposits.Config.get(com.example.oredeposits.Config.SHOW_ITEM_TOOLTIPS))
+            return;
         if (bottomless) {
             tooltip.add(Component.translatable("oredeposits.deposit.tooltip.bottomless").withStyle(ChatFormatting.LIGHT_PURPLE));
             tooltip.add(Component.translatable("oredeposits.deposit.tooltip.bottomless_where").withStyle(ChatFormatting.GRAY));

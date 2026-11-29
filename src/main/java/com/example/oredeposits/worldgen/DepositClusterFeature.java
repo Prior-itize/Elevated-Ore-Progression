@@ -44,6 +44,8 @@ public class DepositClusterFeature extends Feature<NoneFeatureConfiguration> {
         RandomSource random = context.random();
         if (context.level().getLevel().dimension() != Level.OVERWORLD)
             return false; // added to every biome so custom world types (Archipelago World) are covered; overworld only
+        if (!com.example.oredeposits.Config.get(com.example.oredeposits.Config.SURFACE_CLUSTERS))
+            return false;
         WorldgenConfig cfg = WorldgenConfig.get();
         ChunkPos chunk = new ChunkPos(context.origin());
         int cx = chunk.getMiddleBlockX(), cz = chunk.getMiddleBlockZ();
