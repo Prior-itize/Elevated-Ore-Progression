@@ -79,7 +79,6 @@ public class OreTrenchPiece extends StructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator,
                             RandomSource random, BoundingBox box, ChunkPos chunkPos, BlockPos pivot) {
-        int sea = generator.getSeaLevel();
         int minY = level.getMinBuildHeight() + 2;
         BlockPos depositAt = null;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -99,8 +98,9 @@ public class OreTrenchPiece extends StructurePiece {
                 if (d < 1)
                     continue;
                 int floor = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, x, z) - 1;
-                if (floor > sea - 6)
-                    continue; // never cut into a shore
+                int water = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, x, z) - 1 - floor;
+                if (water < 6)
+                    continue; // never cut into a shore (works for lakes above sea level too)
                 int bottom = Math.max(minY, floor - d);
                 for (int y = floor; y > bottom; y--)
                     level.setBlock(p.set(x, y, z), Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);

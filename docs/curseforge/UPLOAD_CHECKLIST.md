@@ -33,7 +33,7 @@ You can upload the first file while it waits.
 | Mod loader | NeoForge |
 | Java | Java 21 |
 | Environment | Client and Server (both required) |
-| Changelog | paste `changelog-0.10.0.md` (Markdown) |
+| Changelog | paste `changelog-0.11.0.md` (Markdown) |
 | Related projects | Create: **Required Dependency**. Create: Aeronautics: **Optional Dependency** |
 
 ## 4. Gallery

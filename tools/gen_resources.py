@@ -26,6 +26,8 @@ MINERALS = {
                  ["minecraft:snowy_plains", "minecraft:snowy_taiga", "#c:is_swamp", "#minecraft:is_jungle"]),
 }
 BOTTOMLESS_CHANCE = 0.08
+NUGGETS = {"iron": "minecraft:iron_nugget", "copper": "create:copper_nugget", "gold": "minecraft:gold_nugget",
+           "zinc": "create:zinc_nugget"}
 
 # Textures and the drill's blockstate/models are drawn by tools/gen_textures.py (run it after this script).
 
@@ -95,6 +97,16 @@ for m, (name, rgb, result, chance, biomes) in MINERALS.items():
         "processing_time": 250,
         # Andesite is a cheap stone, so it gives a flat 2; ores give 1 plus a 50% bonus.
         "results": ([{"id": result, "count": 2}] if m == "andesite" else [{"id": result}, {"id": result, "chance": 0.5}])})
+
+    # Milling (millstone): 6 to 12 nuggets. 6 for sure, then 6 more at 50% each (Create rolls every item of a
+    # chance stack on its own). Andesite has no nugget, so it mills into andesite like crushing does.
+    nugget = NUGGETS.get(m)
+    w(f"{D}/{MOD}/recipe/milling/{it}.json", {
+        "type": "create:milling",
+        "ingredients": [{"item": f"{MOD}:{it}"}],
+        "processing_time": 200,
+        "results": ([{"id": nugget, "count": 6}, {"id": nugget, "count": 6, "chance": 0.5}] if nugget
+                    else [{"id": result, "count": 2}])})
 
     # Worldgen: deposits are no longer per-mineral features. One cluster feature reads the per-biome table in
     # config/oredeposits-worldgen.json; bottomless deposits come from the ore trench structure and lava pools.

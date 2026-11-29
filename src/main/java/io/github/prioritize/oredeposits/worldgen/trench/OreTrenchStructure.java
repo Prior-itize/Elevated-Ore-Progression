@@ -14,9 +14,9 @@ import net.minecraft.world.level.levelgen.structure.StructureType;
 
 /**
  * Ore trench: a long, steep-sided canyon cut into the ocean floor with one bottomless deposit at its deepest
- * point, which lies around y 30 ({@code bottomY} in the config). Placed where the sea is at least
- * {@code minWaterDepth} deep (config). Biomes come from the structure JSON ({@code #oredeposits:has_ore_trench},
- * every ocean by default) and spacing from its structure set.
+ * point, which lies around y 30 ({@code bottomY} in the config). At most one per region of 15x15 chunks, picked
+ * by {@link TrenchRegions} under water at least {@code minWaterDepth} deep. Biomes come from the structure JSON
+ * ({@code #oredeposits:has_ore_trench}: oceans, rivers and lakes).
  * Can be placed by hand with {@code /place structure oredeposits:ore_trench} and found with {@code /locate}.
  */
 public class OreTrenchStructure extends Structure {
@@ -30,14 +30,12 @@ public class OreTrenchStructure extends Structure {
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
         if (!io.github.prioritize.oredeposits.Config.get(io.github.prioritize.oredeposits.Config.OCEAN_TRENCHES))
             return Optional.empty();
-        int x = context.chunkPos().getMiddleBlockX(), z = context.chunkPos().getMiddleBlockZ();
-        // top solid block of the sea floor
-        int floor = context.chunkGenerator().getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG,
-                context.heightAccessor(), context.randomState()) - 1;
-        int sea = context.chunkGenerator().getSeaLevel();
         WorldgenConfig cfg = WorldgenConfig.get();
-        if (sea - floor < cfg.trench().minWaterDepth())
+        TrenchRegions.Spot spot = TrenchRegions.trenchFor(context.chunkPos(), context.seed(), context.chunkGenerator(),
+                context.randomState(), context.heightAccessor(), context.validBiome());
+        if (spot == null)
             return Optional.empty();
+        int x = spot.x(), z = spot.z(), floor = spot.floor();
         var random = context.random();
         Mineral mineral = WorldgenConfig.pickWeighted(cfg.trench().ores(), random);
         if (mineral == null)
@@ -50,6 +48,7 @@ public class OreTrenchStructure extends Structure {
         int depth = Math.max(8, floor - target);
         long seed = random.nextLong();
         BlockPos centre = new BlockPos(x, floor, z);
+        com.mojang.logging.LogUtils.getLogger().debug("Ore trench ({}) at {} for region chunk {}", mineral.id(), centre, context.chunkPos());
         return Optional.of(new GenerationStub(centre, builder -> builder.addPiece(new OreTrenchPiece(
                 centre, alongX, halfLength, halfWidth, depth, mineral, seed, context.heightAccessor().getMinBuildHeight()))));
     }

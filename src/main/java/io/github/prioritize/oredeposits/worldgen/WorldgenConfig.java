@@ -55,7 +55,7 @@ public final class WorldgenConfig {
     public record Cluster(int satellitesMin, int satellitesMax, int spreadMin, int spreadMax,
                           Map<DepositTier, Double> centreTiers, Map<DepositTier, Double> satelliteTiers) {}
 
-    public record Trench(int minWaterDepth, int bottomY, Map<Mineral, Double> ores) {}
+    public record Trench(int minWaterDepth, int bottomY, int regionChunks, double regionChance, Map<Mineral, Double> ores) {}
 
     public record LavaPools(double chancePerChunk, int minLavaBlocks, int minY, int maxY, Map<Mineral, Double> ores) {}
 
@@ -202,7 +202,8 @@ public final class WorldgenConfig {
         JsonObject b = obj(root, "bottomless", def.getAsJsonObject("bottomless"));
         JsonObject t = obj(b, "oceanTrench", def.getAsJsonObject("bottomless").getAsJsonObject("oceanTrench"));
         Trench trench = new Trench(clamp(getInt(t, "minWaterDepth", 8), 2, 200),
-                clamp(getInt(t, "bottomY", 30), -60, 300), ores(obj(t, "ores", new JsonObject())));
+                clamp(getInt(t, "bottomY", 30), -60, 300),
+                clamp(getInt(t, "regionChunks", 15), 4, 64), Math.min(1, Math.max(0, getDouble(t, "regionChance", 0.5))), ores(obj(t, "ores", new JsonObject())));
         JsonObject l = obj(b, "lavaPools", def.getAsJsonObject("bottomless").getAsJsonObject("lavaPools"));
         LavaPools lava = new LavaPools(Math.max(0, getDouble(l, "chancePerChunk", 0.02)),
                 clamp(getInt(l, "minLavaBlocks", 40), 1, 4000), getInt(l, "minY", -64), getInt(l, "maxY", 40),
@@ -305,9 +306,12 @@ public final class WorldgenConfig {
                 "  top to bottom. Biomes not listed get no deposits. Add modded biomes the same way.",
                 "globalChanceMultiplier: multiplies every clusterChance (0 turns surface deposits off).",
                 "cluster: how many smaller deposits surround the big one, how far away (blocks), and size tier weights.",
-                "bottomless: bottomless deposits only spawn at the bottom of ocean trenches (a structure; spacing is in",
-                "  data/oredeposits/worldgen/structure_set/ore_trench.json) and under lava lakes in caves with at least",
-                "  minLavaBlocks lava source blocks. oceanTrench.minWaterDepth = shallowest sea it can cut into;",
+                "bottomless: bottomless deposits only spawn at the bottom of ocean trenches and under lava lakes in caves",
+                "  with at least minLavaBlocks lava source blocks. Trenches: the world is split into square regions of",
+                "  oceanTrench.regionChunks chunks (15 = 15x15 chunks). Each region has a regionChance (0.5 = 50%) of one",
+                "  trench, and never more than one. Every 2x2 group of regions (30x30 chunks) always gets at least one,",
+                "  as long as it has any deep enough water. Trenches only go in ocean, river and lake biomes, under water at",
+                "  least oceanTrench.minWaterDepth blocks deep;",
                 "  oceanTrench.bottomY = the y the trench is cut down to (+-3). A deposit that lands on bedrock replaces it,",
                 "  except the bottom bedrock layer, which is never replaced."
         })
@@ -328,6 +332,8 @@ public final class WorldgenConfig {
         JsonObject trench = new JsonObject();
         trench.addProperty("minWaterDepth", 8);
         trench.addProperty("bottomY", 30);
+        trench.addProperty("regionChunks", 15);
+        trench.addProperty("regionChance", 0.5);
         trench.add("ores", ores("iron", 25, "copper", 25, "gold", 15, "zinc", 20, "andesite", 15));
         bottomless.add("oceanTrench", trench);
         JsonObject lava = new JsonObject();
