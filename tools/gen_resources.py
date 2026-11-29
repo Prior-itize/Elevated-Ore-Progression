@@ -29,7 +29,7 @@ BOTTOMLESS_CHANCE = 0.08
 
 # Textures and the drill's blockstate/models are drawn by tools/gen_textures.py (run it after this script).
 
-lang = {"itemGroup.oredeposits": "Ore Deposits", "block.oredeposits.deposit_drill": "Deposit Drill",
+lang = {"itemGroup.oredeposits": "Elevated: Ore Progression", "block.oredeposits.deposit_drill": "Deposit Drill",
         "oredeposits.drill.status.idle": "Idle",
         "oredeposits.drill.status.no_deposit": "No deposit in front of the drill head",
         "oredeposits.drill.status.no_power": "Needs rotational power",
@@ -40,6 +40,25 @@ lang = {"itemGroup.oredeposits": "Ore Deposits", "block.oredeposits.deposit_dril
         "oredeposits.drill.deposit.bottomless": "Deposit: bottomless",
         "oredeposits.drill.tooltip.1": "Point the head at a deposit and power the shaft on the back.",
         "oredeposits.drill.tooltip.2": "Outputs into a container on any of the other four sides.",
+        "oredeposits.drill.tooltip.3": "Right-click it for drill info and ship docking.",
+        "oredeposits.drill.bit": "Drill Bit: %s/%s",
+        "oredeposits.drill.bit.hint": "Loses 1/8 each time the drill is mined. At 0 it breaks off.",
+        "oredeposits.incomplete_drill.tooltip": "Use a Diamond Drill Bit on it once placed, or craft them together.",
+        "oredeposits.incomplete_drill.needs_bit": "Needs a Diamond Drill Bit",
+        "oredeposits.drill.speed": "Speed: %s RPM (%s%% drilling speed)",
+        "oredeposits.drill.rate": "Rate: %s s per block",
+        "oredeposits.gui.title": "Deposit Drill",
+        "oredeposits.gui.status": "Status: %s",
+        "oredeposits.gui.stress": "Stress: %s SU",
+        "oredeposits.gui.deposit.none": "Deposit: none in front of the head",
+        "oredeposits.gui.ship.yes": "On a ship: yes",
+        "oredeposits.gui.ship.no": "On a ship: no",
+        "oredeposits.gui.redstone.on": "Redstone: powered",
+        "oredeposits.gui.redstone.off": "Redstone: off",
+        "oredeposits.gui.docked": "Docked to the deposit",
+        "oredeposits.gui.dock.on": "Dock with redstone: ON",
+        "oredeposits.gui.dock.off": "Dock with redstone: OFF",
+        "oredeposits.gui.dock.help": "On a ship, a redstone signal locks the ship to the deposit it touches.",
         "oredeposits.deposit.tooltip.finite": "Finite: rolls a size when first drilled, then turns to stone",
         "oredeposits.deposit.tooltip.tier": "%s: %s units",
         "oredeposits.tier.small": "Small",
@@ -47,6 +66,7 @@ lang = {"itemGroup.oredeposits": "Ore Deposits", "block.oredeposits.deposit_dril
         "oredeposits.tier.large": "Large",
         "oredeposits.tier.gigantic": "GIGANTIC",
         "oredeposits.deposit.tooltip.bottomless": "Bottomless: never runs out, but drills 3x slower",
+        "oredeposits.deposit.tooltip.bottomless_where": "Found in ocean trenches and under cave lava lakes",
         "oredeposits.deposit.tooltip.drill": "Drops nothing when broken. Mine it with a Deposit Drill."}
 
 deposit_blocks = []
@@ -54,7 +74,8 @@ for m, (name, rgb, result, chance, biomes) in MINERALS.items():
     for prefix in ["", "bottomless_"]:
         b = f"{prefix}{m}_deposit"
         deposit_blocks.append(f"{MOD}:{b}")
-        w(f"{A}/blockstates/{b}.json", {"variants": {"": {"model": f"{MOD}:block/{b}"}}})
+        if not prefix:  # bottomless blockstates (with their palettes) come from tools/gen_textures.py
+            w(f"{A}/blockstates/{b}.json", {"variants": {"": {"model": f"{MOD}:block/{b}"}}})
         # models/block/{b}.json (real ore texture + our overlay) comes from tools/gen_textures.py
         w(f"{A}/models/item/{b}.json", {"parent": f"{MOD}:block/{b}"})
         # Breakable, drops nothing: an explicit empty loot table.
@@ -75,55 +96,96 @@ for m, (name, rgb, result, chance, biomes) in MINERALS.items():
         # Andesite is a cheap stone, so it gives a flat 2; ores give 1 plus a 50% bonus.
         "results": ([{"id": result, "count": 2}] if m == "andesite" else [{"id": result}, {"id": result, "chance": 0.5}])})
 
-    # Worldgen
-    w(f"{D}/{MOD}/tags/worldgen/biome/spawns_{m}.json", {"replace": False, "values": biomes})
-    w(f"{D}/{MOD}/worldgen/configured_feature/{m}_deposit.json", {
-        "type": f"{MOD}:deposit",
-        "config": {"finite_state": {"Name": f"{MOD}:{m}_deposit"},
-                   "bottomless_state": {"Name": f"{MOD}:bottomless_{m}_deposit"},
-                   "chance": chance, "bottomless_chance": BOTTOMLESS_CHANCE, "min_size": 1, "max_size": 1}})
-    w(f"{D}/{MOD}/worldgen/placed_feature/{m}_deposit.json", {
-        "feature": f"{MOD}:{m}_deposit",
-        "placement": [{"type": "minecraft:in_square"},
-                      {"type": "minecraft:heightmap", "heightmap": "WORLD_SURFACE_WG"},
-                      {"type": "minecraft:biome"}]})
-    w(f"{D}/{MOD}/neoforge/biome_modifier/{m}_deposits.json", {
-        "type": "neoforge:add_features", "biomes": f"#{MOD}:spawns_{m}",
-        "features": f"{MOD}:{m}_deposit", "step": "local_modifications"})
+    # Worldgen: deposits are no longer per-mineral features. One cluster feature reads the per-biome table in
+    # config/oredeposits-worldgen.json; bottomless deposits come from the ore trench structure and lava pools.
 
 # Drill blockstate and models: see tools/gen_textures.py.
 w(f"{D}/{MOD}/loot_table/blocks/deposit_drill.json", {"type": "minecraft:block", "pools": [{
     "rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:deposit_drill"}],
     "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-# Drill recipe and its Bore Mechanism (sequenced assembly). Chosen by DarkSlime: "Copper Rig with Bore Mechanism".
-w(f"{D}/{MOD}/recipe/deposit_drill.json", {
+# Drill recipes (0.8.0): the shaped recipe makes the Incomplete Drill (no bit). A Diamond Drill Bit is either
+# used on the placed Incomplete Drill, or crafted together with it here, giving a drill with a full 8/8 bit.
+w(f"{D}/{MOD}/recipe/incomplete_drill.json", {
     "type": "minecraft:crafting_shaped", "category": "misc",
-    "pattern": ["SCS", "PBP", "SDS"],
+    "pattern": ["SCS", "PBP", "SSS"],
     "key": {"S": {"item": "create:copper_sheet"}, "C": {"item": "create:copper_casing"},
-            "P": {"item": "create:fluid_pipe"}, "B": {"item": f"{MOD}:bore_mechanism"},
-            "D": {"item": "create:mechanical_drill"}},
+            "P": {"item": "create:fluid_pipe"}, "B": {"item": f"{MOD}:drill_core"}},
+    "result": {"id": f"{MOD}:incomplete_drill", "count": 1}})
+w(f"{D}/{MOD}/recipe/deposit_drill.json", {
+    "type": "minecraft:crafting_shapeless", "category": "misc",
+    "ingredients": [{"item": f"{MOD}:incomplete_drill"}, {"item": f"{MOD}:diamond_drill_bit"}],
     "result": {"id": f"{MOD}:deposit_drill", "count": 1}})
-INC = {"item": f"{MOD}:incomplete_bore_mechanism"}
-INC_OUT = [{"id": f"{MOD}:incomplete_bore_mechanism"}]
-w(f"{D}/{MOD}/recipe/sequenced_assembly/bore_mechanism.json", {
-    "type": "create:sequenced_assembly", "ingredient": {"item": "create:copper_sheet"}, "loops": 3,
-    # Modelled on Create's precision mechanism: mostly the mechanism, the rest scrap from the parts used.
-    "results": [{"id": f"{MOD}:bore_mechanism", "chance": 85.0}, {"id": "create:copper_nugget", "chance": 5.0},
-                {"id": "create:cogwheel", "chance": 4.0}, {"id": "create:powdered_obsidian", "chance": 3.0},
-                {"id": "create:shaft", "chance": 3.0}],
-    "sequence": [
-        {"type": "create:deploying", "ingredients": [INC, {"item": "create:cogwheel"}], "results": INC_OUT},
-        {"type": "create:deploying", "ingredients": [INC, {"item": "create:powdered_obsidian"}], "results": INC_OUT},
-        {"type": "create:filling", "ingredients": [INC, {"type": "neoforge:single", "amount": 250, "fluid": "minecraft:lava"}], "results": INC_OUT},
-        {"type": "create:pressing", "ingredients": [INC], "results": INC_OUT}],
-    "transitional_item": {"id": f"{MOD}:incomplete_bore_mechanism"}})
-lang[f"item.{MOD}.bore_mechanism"] = "Bore Mechanism"
-lang[f"item.{MOD}.incomplete_bore_mechanism"] = "Incomplete Bore Mechanism"
+w(f"{D}/{MOD}/loot_table/blocks/incomplete_drill.json", {"type": "minecraft:block", "pools": [{
+    "rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{MOD}:incomplete_drill"}],
+    "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+lang[f"block.{MOD}.incomplete_drill"] = "Incomplete Drill"
+
+
+def seq(item, ingredient, loops, results, steps):
+    inc = {"item": f"{MOD}:incomplete_{item}"}
+    out = [{"id": f"{MOD}:incomplete_{item}"}]
+    seq_steps = []
+    for st in steps:
+        if st == "cut":
+            seq_steps.append({"type": "create:cutting", "ingredients": [inc], "results": out, "processing_time": 50})
+        elif st == "press":
+            seq_steps.append({"type": "create:pressing", "ingredients": [inc], "results": out})
+        else:  # spout a fluid
+            seq_steps.append({"type": "create:filling", "ingredients": [inc, {"type": "neoforge:single", "amount": 250,
+                              "fluid": f"minecraft:{st}"}], "results": out})
+    w(f"{D}/{MOD}/recipe/sequenced_assembly/{item}.json", {
+        "type": "create:sequenced_assembly", "ingredient": ingredient, "loops": loops,
+        "results": results, "sequence": seq_steps, "transitional_item": {"id": f"{MOD}:incomplete_{item}"}})
+
+
+# Drill Core (was Bore Mechanism): [saw, spout lava, spout water, press] x3 on a copper sheet. Lava + water make the
+# obsidian face. Salvage is what that process would leave behind.
+seq("drill_core", {"item": "create:copper_sheet"}, 3,
+    [{"id": f"{MOD}:drill_core", "chance": 80.0}, {"id": "create:copper_nugget", "chance": 8.0},
+     {"id": "create:powdered_obsidian", "chance": 6.0}, {"id": "create:copper_sheet", "chance": 4.0},
+     {"id": "minecraft:cobblestone", "chance": 2.0}],
+    ["cut", "lava", "water", "press"])
+# Diamond Drill Bit: press, then cut twice. One pass, always succeeds, no salvage.
+seq("diamond_drill_bit", {"item": "minecraft:diamond"}, 1,
+    [{"id": f"{MOD}:diamond_drill_bit", "chance": 100.0}], ["press", "cut", "cut"])
+for old in ("bore_mechanism",):
+    p = f"{D}/{MOD}/recipe/sequenced_assembly/{old}.json"
+    if os.path.exists(p):
+        os.remove(p)
+lang[f"item.{MOD}.drill_core"] = "Drill Core"
+lang[f"item.{MOD}.incomplete_drill_core"] = "Incomplete Drill Core"
+lang[f"item.{MOD}.diamond_drill_bit"] = "Diamond Drill Bit"
+lang[f"item.{MOD}.deposit_scanner"] = "Deposit Scanner"
+lang.update({
+    f"{MOD}.scanner.tooltip.1": "Right-click to open a radar of the 3x3 chunks around you.",
+    f"{MOD}.scanner.tooltip.2": "Each dot is a deposit, coloured by its size.",
+    f"{MOD}.scanner.title": "Deposit Scanner",
+    f"{MOD}.scanner.scan_deg": "SCAN DEG: %s\u00b0",
+    f"{MOD}.scanner.targets": "TARGETS: %s",
+    f"{MOD}.scanner.range": "RANGE: %s m",
+    f"{MOD}.scanner.nearest": "NEAREST: %s m, y %s",
+    f"{MOD}.scanner.none": "NO DEPOSITS IN RANGE",
+    f"{MOD}.scanner.scanning": "SCANNING...",
+    f"{MOD}.scanner.dot.deposit": "%s deposit",
+    f"{MOD}.scanner.dot.bottomless": "Bottomless deposit",
+    f"{MOD}.scanner.dot.where": "%s m away, y %s (%s)",
+    f"{MOD}.scanner.dot.above": "%s above you",
+    f"{MOD}.scanner.dot.below": "%s below you",
+    f"{MOD}.scanner.dot.level": "at your level",
+    f"{MOD}.scanner.legend.bottomless": "Bottomless",
+})
+# Deposit Scanner: electron tube on top, brass sheets around a compass, another brass sheet below.
+w(f"{D}/{MOD}/recipe/deposit_scanner.json", {
+    "type": "minecraft:crafting_shaped", "category": "equipment",
+    "pattern": [" E ", "BCB", " B "],
+    "key": {"E": {"item": "create:electron_tube"}, "B": {"item": "create:brass_sheet"}, "C": {"item": "minecraft:compass"}},
+    "result": {"id": f"{MOD}:deposit_scanner", "count": 1}})
+lang[f"item.{MOD}.incomplete_diamond_drill_bit"] = "Incomplete Diamond Drill Bit"
 
 w(f"{A}/lang/en_us.json", dict(sorted(lang.items())))
 
 # Tags: mining, and keep deposits out of contraptions, Create drills and Aeronautics/Simulated assembly.
-w(f"{D}/minecraft/tags/block/mineable/pickaxe.json", {"replace": False, "values": deposit_blocks + [f"{MOD}:deposit_drill"] + [f"{MOD}:{m}_rich_cobblestone" for m in MINERALS]})
+w(f"{D}/minecraft/tags/block/mineable/pickaxe.json", {"replace": False, "values": deposit_blocks + [f"{MOD}:deposit_drill", f"{MOD}:incomplete_drill"] + [f"{MOD}:{m}_rich_cobblestone" for m in MINERALS]})
 w(f"{D}/minecraft/tags/block/needs_stone_tool.json", {"replace": False, "values": deposit_blocks})
 for path in ["create/tags/block/non_movable.json", "create/tags/block/non_breakable.json", "simulated/tags/block/non_movable.json"]:
     w(f"{D}/{path}", {"replace": False, "values": [{"id": b, "required": False} for b in deposit_blocks]})

@@ -8,6 +8,9 @@ import com.example.oredeposits.deposit.DepositBlock;
 import com.example.oredeposits.deposit.DepositBlockEntity;
 import com.example.oredeposits.deposit.DepositRules;
 import com.example.oredeposits.deposit.DepositTier;
+import com.example.oredeposits.Config;
+import com.example.oredeposits.compat.SableCompat;
+import com.example.oredeposits.registry.ModDataComponents;
 import com.example.oredeposits.registry.ModItems;
 import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
@@ -16,6 +19,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -29,6 +33,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * (plus the speed Create already syncs) to animate the head.
  */
 public class DepositDrillBlockEntity extends KineticBlockEntity {
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     private static final String TAG_PROGRESS = "Progress";
     private static final String TAG_RUNNING = "Running";
     private static final String TAG_STATUS = "Status";
@@ -36,12 +41,18 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     private static final String TAG_TIER = "DepositTier";
     private static final String TAG_STARTING = "DepositStarting";
     private static final String TAG_CYCLE = "Cycle";
+    private static final String TAG_BIT = "BitUses";
+    private static final String TAG_DOCK_MODE = "DockWithRedstone";
+    private static final String TAG_DOCKED = "Docked";
+    private static final String TAG_ON_SHIP = "OnShip";
+    private static final String TAG_POWERED = "Powered";
     /** Synced for the goggle tooltip: units left in the deposit, or one of these markers. */
     public static final int UNITS_NONE = -2, UNITS_BOTTOMLESS = -1;
 
     public enum Status { IDLE, NO_DEPOSIT, NO_POWER, OUTPUT_BLOCKED, RUNNING }
 
-    private int progress;
+    /** Drilling progress in ticks at full speed; grows by (RPM / full-speed RPM) each tick. */
+    private float progress;
     private boolean running;
     private Status status = Status.IDLE;
     private int depositUnits = UNITS_NONE;
@@ -50,6 +61,14 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     /** Ticks per output for the current deposit, synced so the client can count down. */
     private int cycleTicks = 0;
     private boolean outputThisTick;
+    /** Uses left on the Diamond Drill Bit (8 when new). */
+    private int bitUses = ModDataComponents.MAX_BIT_USES;
+    /** On a ship: lock the ship to the deposit while a redstone signal is on. Set in the drill's screen. */
+    private boolean dockWithRedstone = false;
+    private boolean onShip, powered, docked;
+    /** Sable constraint while docked; never saved, rebuilt on load if the conditions still hold. */
+    @Nullable
+    private Object dockHandle;
 
     public DepositDrillBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -63,12 +82,67 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
         return running;
     }
 
+    public int getBitUses() {
+        return bitUses;
+    }
+
+    public void setBitUses(int uses) {
+        bitUses = Math.max(0, Math.min(ModDataComponents.MAX_BIT_USES, uses));
+        setChanged();
+    }
+
+    public boolean dockWithRedstone() {
+        return dockWithRedstone;
+    }
+
+    public void toggleDockWithRedstone() {
+        dockWithRedstone = !dockWithRedstone;
+        setChanged();
+        sendData();
+    }
+
+    public boolean isOnShip() {
+        return onShip;
+    }
+
+    public boolean isPowered() {
+        return powered;
+    }
+
+    public boolean isDocked() {
+        return docked;
+    }
+
+    public int getDepositUnits() {
+        return depositUnits;
+    }
+
+    public int getDepositStarting() {
+        return depositStarting;
+    }
+
+    public int getDepositTier() {
+        return depositTier;
+    }
+
+    /** The world block the drill head touches (on a ship this is in world space, not ship space). */
+    public BlockPos depositPos() {
+        return SableCompat.touchedBlock(level, worldPosition, getFacing());
+    }
+
+    /** 0..1: how fast the drill works at its current speed. Full speed (1 block/s on finite deposits) at the config RPM. */
+    public float speedFactor() {
+        float full = Config.get(Config.FULL_SPEED_RPM);
+        return full <= 0 ? 1 : Math.min(1f, Math.abs(getSpeed()) / full);
+    }
+
     public Direction getFacing() {
         return getBlockState().getValue(DirectionalKineticBlock.FACING);
     }
 
     private boolean hasPower() {
-        return getSpeed() != 0 && !isOverStressed() && isSpeedRequirementFulfilled();
+        return getSpeed() != 0 && Math.abs(getSpeed()) >= Config.get(Config.MIN_RPM)
+                && !isOverStressed() && isSpeedRequirementFulfilled();
     }
 
     @Override
@@ -79,10 +153,15 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
         if (level.isClientSide) {
             // Client only predicts the countdown between server syncs.
             if (running && progress < cycleTicks)
-                progress++;
+                progress += speedFactor();
             return;
         }
         updateLight();
+        boolean wasShip = onShip, wasPowered = powered, wasDocked = docked;
+        onShip = SableCompat.onShip(level, worldPosition);
+        powered = level.hasNeighborSignal(worldPosition);
+        updateDocking();
+        boolean flagsChanged = wasShip != onShip || wasPowered != powered || wasDocked != docked;
 
         Status next = runCycle();
         boolean nowRunning = next == Status.RUNNING;
@@ -91,7 +170,7 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
         int starting = readDepositStarting();
         int cycle = readCycleTicks();
         if (nowRunning != running || next != status || units != depositUnits || tier != depositTier
-                || starting != depositStarting || cycle != cycleTicks || outputThisTick) {
+                || starting != depositStarting || cycle != cycleTicks || outputThisTick || flagsChanged) {
             outputThisTick = false;
             running = nowRunning;
             status = next;
@@ -103,10 +182,43 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
         }
     }
 
+    /** Docks the ship to the deposit while on a ship, docking is enabled and a redstone signal is on. */
+    private void updateDocking() {
+        boolean want = dockWithRedstone && onShip && powered && Config.get(Config.SHIP_DOCKING)
+                && Config.get(Config.DRILL_ON_SHIPS)
+                && level.getBlockState(depositPos()).getBlock() instanceof DepositBlock;
+        if (want && !SableCompat.isDocked(dockHandle)) {
+            dockHandle = SableCompat.dock(level, worldPosition, getFacing());
+            LOGGER.debug("Drill at {} docked to deposit at {}: {}", worldPosition, depositPos(), dockHandle != null);
+        } else if (!want && dockHandle != null) {
+            releaseDock();
+            LOGGER.debug("Drill at {} undocked", worldPosition);
+        }
+        docked = SableCompat.isDocked(dockHandle);
+    }
+
+    private void releaseDock() {
+        SableCompat.undock(dockHandle);
+        dockHandle = null;
+        docked = false;
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        releaseDock();
+    }
+
+    @Override
+    public void remove() {
+        super.remove();
+        releaseDock();
+    }
+
     private Status runCycle() {
-        BlockPos depositPos = worldPosition.relative(getFacing());
+        BlockPos depositPos = depositPos();
         BlockState depositState = level.getBlockState(depositPos);
-        if (!(depositState.getBlock() instanceof DepositBlock deposit))
+        if (!(depositState.getBlock() instanceof DepositBlock deposit) || onShip && !Config.get(Config.DRILL_ON_SHIPS))
             return pause(Status.NO_DEPOSIT, true);
 
         @Nullable DepositBlockEntity depositBE = null;
@@ -121,19 +233,22 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
 
         int cycle = DepositRules.cycleTicks(deposit.isBottomless());
         if (progress < cycle) {
-            progress++;
+            progress += speedFactor();
             setChanged();
             if (progress < cycle)
                 return Status.RUNNING;
         }
 
         // Cycle complete: output first, so a full container pauses without consuming the deposit.
-        ItemStack output = new ItemStack(ModItems.RICH_COBBLESTONE.get(deposit.mineral()).get());
+        int count = Config.get(Config.ITEMS_PER_CYCLE);
+        if (depositBE != null)
+            count = Math.min(count, depositBE.getRemaining());
+        ItemStack output = new ItemStack(ModItems.RICH_COBBLESTONE.get(deposit.mineral()).get(), count);
         IItemHandler target = DrillOutput.findAccepting(level, worldPosition, getFacing(), output);
         if (target == null)
             return Status.OUTPUT_BLOCKED;
 
-        if (depositBE != null && !depositBE.extractOne())
+        if (depositBE != null && depositBE.extract(count) <= 0)
             return pause(Status.NO_DEPOSIT, true);
         DrillOutput.insert(target, output);
         progress = 0;
@@ -143,7 +258,7 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     }
 
     private int readDepositUnits() {
-        BlockPos depositPos = worldPosition.relative(getFacing());
+        BlockPos depositPos = depositPos();
         if (!(level.getBlockState(depositPos).getBlock() instanceof DepositBlock deposit))
             return UNITS_NONE;
         if (deposit.isBottomless())
@@ -159,18 +274,16 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     }
 
     private int readDepositStarting() {
-        return level.getBlockEntity(worldPosition.relative(getFacing())) instanceof DepositBlockEntity be
-                ? be.getStarting() : 0;
+        return level.getBlockEntity(depositPos()) instanceof DepositBlockEntity be ? be.getStarting() : 0;
     }
 
     private int readCycleTicks() {
-        return level.getBlockState(worldPosition.relative(getFacing())).getBlock() instanceof DepositBlock d
+        return level.getBlockState(depositPos()).getBlock() instanceof DepositBlock d
                 ? DepositRules.cycleTicks(d.isBottomless()) : 0;
     }
 
     private int readDepositTier() {
-        return level.getBlockEntity(worldPosition.relative(getFacing())) instanceof DepositBlockEntity be
-                ? be.getTier().ordinal() : -1;
+        return level.getBlockEntity(depositPos()) instanceof DepositBlockEntity be ? be.getTier().ordinal() : -1;
     }
 
     private Status pause(Status reason, boolean resetProgress) {
@@ -190,7 +303,12 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
         tag.putInt(TAG_TIER, depositTier);
         tag.putInt(TAG_STARTING, depositStarting);
         tag.putInt(TAG_CYCLE, cycleTicks);
-        tag.putInt(TAG_PROGRESS, progress);
+        tag.putFloat(TAG_PROGRESS, progress);
+        tag.putInt(TAG_BIT, bitUses);
+        tag.putBoolean(TAG_DOCK_MODE, dockWithRedstone);
+        tag.putBoolean(TAG_ON_SHIP, onShip);
+        tag.putBoolean(TAG_POWERED, powered);
+        tag.putBoolean(TAG_DOCKED, docked);
     }
 
     @Override
@@ -206,19 +324,58 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
         depositTier = tag.contains(TAG_TIER) ? tag.getInt(TAG_TIER) : -1;
         depositStarting = tag.getInt(TAG_STARTING);
         cycleTicks = tag.getInt(TAG_CYCLE);
-        progress = tag.getInt(TAG_PROGRESS);
+        progress = tag.getFloat(TAG_PROGRESS);
+        bitUses = tag.contains(TAG_BIT) ? tag.getInt(TAG_BIT) : ModDataComponents.MAX_BIT_USES;
+        dockWithRedstone = tag.getBoolean(TAG_DOCK_MODE);
+        onShip = tag.getBoolean(TAG_ON_SHIP);
+        powered = tag.getBoolean(TAG_POWERED);
+        docked = tag.getBoolean(TAG_DOCKED);
+    }
+
+    @Override
+    protected void applyImplicitComponents(DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        bitUses = input.getOrDefault(ModDataComponents.BIT_USES.get(), ModDataComponents.MAX_BIT_USES);
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder builder) {
+        super.collectImplicitComponents(builder);
+        builder.set(ModDataComponents.BIT_USES.get(), bitUses);
+    }
+
+    @Override
+    public void removeComponentsFromTag(CompoundTag tag) {
+        super.removeComponentsFromTag(tag);
+        tag.remove(TAG_BIT);
     }
 
     /** Seconds until the next block, counting 3s, 2s, 1s, 0s. */
     public int secondsUntilNext() {
-        return Math.max(0, (cycleTicks - progress + 19) / 20);
+        float rate = speedFactor();
+        if (rate <= 0)
+            return 0;
+        return Math.max(0, (int) Math.ceil((cycleTicks - progress) / rate / 20f));
+    }
+
+    /** Seconds per block at the current speed, or 0 when there is no deposit or no power. */
+    public float secondsPerBlock() {
+        float rate = speedFactor();
+        return cycleTicks <= 0 || rate <= 0 ? 0 : cycleTicks / rate / 20f;
+    }
+
+    /** 0..100 */
+    public int progressPercent() {
+        return cycleTicks <= 0 ? 0 : Math.min(100, (int) (progress * 100 / cycleTicks));
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         // Create's base adds "Kinetic Stats / Stress Impact: N su". Works with engineer's goggles and, through
         // Create's goggle predicate, the Aeronautics aviator's goggles.
-        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        boolean base = super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        if (!Config.get(Config.SHOW_GOGGLE_INFO))
+            return base;
 
         tooltip.add(Component.literal("    ")
                 .append(Component.translatable("block.oredeposits.deposit_drill")).withStyle(ChatFormatting.WHITE));
@@ -232,6 +389,9 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
                             .withStyle(ChatFormatting.AQUA)))
                     .withStyle(ChatFormatting.GRAY));
 
+        tooltip.add(Component.literal("    ")
+                .append(Component.translatable("oredeposits.drill.bit", bitUses, ModDataComponents.MAX_BIT_USES))
+                .withStyle(ChatFormatting.GRAY));
         if (depositUnits == UNITS_BOTTOMLESS)
             tooltip.add(Component.literal("    ")
                     .append(Component.translatable("oredeposits.drill.deposit.bottomless"))

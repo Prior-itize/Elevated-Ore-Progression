@@ -1,4 +1,4 @@
-# Ore Deposits & Drill Rig
+# Elevated: Ore Progression
 
 A NeoForge addon for Create (Elevated SMP). Adds finite and bottomless ore deposits that spawn in
 mineral-specific biomes, and a Create-powered Deposit Drill that extracts mineral-rich cobblestone from them.
@@ -13,13 +13,14 @@ mineral-specific biomes, and a Create-powered Deposit Drill that extracts minera
 | Create Aeronautics / Sable | 1.3.1 / 2.0.5 in the pack. No code dependency; handled with tags |
 | Java | 21 |
 
-Mod id `oredeposits`, package `com.example.oredeposits` (both placeholders from PLAN.md).
+Mod id `oredeposits` (kept so existing worlds keep their blocks and items), display name "Elevated: Ore Progression",
+jar `elevated-ore-progression-neoforge-1.21.1-<version>.jar`.
 
 ## Build and test
 
 ```
 ./gradlew build               # jar in build/libs/
-./gradlew runGameTestServer   # 6 server-side game tests
+./gradlew runGameTestServer   # 11 server-side game tests
 ./gradlew runServer / runClient
 ```
 
@@ -78,8 +79,9 @@ without an extra dependency.
 
 ## Testing
 
-- `./gradlew runGameTestServer`: 6 tests (finite drilling into a chest, bottomless never depletes, depletion to
-  stone, full output pauses without consuming, unpowered does nothing, broken deposits drop nothing).
+- `./gradlew runGameTestServer`: 11 tests (finite drilling into a chest, bottomless never depletes, depletion to
+  stone, full output pauses without consuming, unpowered does nothing, broken deposits drop nothing, cluster
+  shape and tiers, default biome table, Bore Mechanism alias, and more).
 - Worldgen was checked on a dedicated server by scanning about 3,000 chunks across the biome groups.
 - The client was started on a virtual display: the drill, deposits and the Flywheel drill head render and the head
   spins while drilling.
@@ -114,17 +116,111 @@ without an extra dependency.
   files keep their old value.
 - Large tier is 8,192 units.
 
-## Config (`config/oredeposits-common.toml`)
+## 0.7.0 changes
 
-per-tier `amount` and `weight`, `finiteCycleTicks`, `bottomlessCycleTicks`, `stressImpact`, and a spawn
-multiplier per mineral.
+- **Renamed** to "Elevated: Ore Progression" (display name, creative tab, jar name). The mod id is still
+  `oredeposits`, so worlds made with older versions load fine.
+- **Per-biome spawn table** in `config/oredeposits-worldgen.json` (written on first start, re-read on `/reload`).
+  Every vanilla overworld land biome has a row with `clusterChance` (chance per chunk) and `ores` (percentages of
+  iron/copper/gold/andesite/zinc). Rows can also be biome tags like `#c:is_plains` for modded biomes; an exact id
+  wins over a tag. Biomes without a row get nothing. `globalChanceMultiplier` scales everything.
+- **Clusters.** Deposits now spawn in clusters: one Large or GIGANTIC deposit in a wide crater in the middle, and
+  2 to 4 Small or Moderate deposits in their own smaller craters 8 to 13 blocks around it. Still one deposit
+  block per crater. Counts, spread and tier weights are in the `cluster` section.
+- **Far fewer deposits.** Defaults are about one cluster per 100 chunks in iron and copper biomes, one per 140 in
+  gold and zinc biomes, and one per 65 in river and shore biomes (andesite craters often fail next to water).
+  Before this it was 4 to 12 single deposits per 100 chunks, everywhere in those biomes.
+- **Bottomless deposits** no longer spawn on the surface. They only appear:
+  - at the deepest point of an **ore trench**, a new structure: a 40 to 58 block long canyon, 12 to 18 blocks deep in the middle,
+    cut into the deep ocean floor (only where the sea floor is at least 12 blocks under the surface, so the deposit ends up 25 to 35 blocks down). Biomes come from
+    `#oredeposits:has_ore_trench` (deep oceans), spacing from `data/oredeposits/worldgen/structure_set/ore_trench.json`
+    (one try per 32x32 chunks, at least 12 chunks apart). Works with `/locate structure oredeposits:ore_trench` and `/place structure`.
+  - in the bed **under a cave lava lake** with at least 40 connected lava source blocks (2% of chunks are checked).
+  Ore weights for both are in the `bottomless` section of the worldgen config.
+- **Diamond Drill Bit.** New item, sequenced assembly on a diamond: press, cut, cut. Always gives the bit, no salvage.
+- **Drill Core** (was Bore Mechanism; old items load as Drill Cores). New sequenced assembly on a copper sheet,
+  3 loops of: cut, spout 250 mB lava, spout 250 mB water, press. 80% Drill Core, otherwise copper nugget (8%),
+  powdered obsidian (6%), copper sheet (4%) or cobblestone (2%).
+- **Drill recipe** is now copper sheet / copper casing / copper sheet, fluid pipe / Drill Core / fluid pipe,
+  copper sheet / Diamond Drill Bit / copper sheet (the bit takes the mechanical drill's place).
+- **Drill head** remodelled the way Create's own drill head is built: a steel cone and four cutting fins using the
+  anvil texture Create uses, plus a diamond tip to match the Diamond Drill Bit.
+- Bottomless deposit tooltips no longer list finite size tiers.
+- **Archipelago World and other world-type mods.** The deposit features are added to every biome (then limited to
+  the overworld dimension in code), so a world type's own biomes are not skipped. The default table ends with
+  fallback rows on the common `#c:` biome tags (plains, forest, taiga, desert, badlands, savanna, windswept,
+  mountain, swamp, jungle, snowy, river, beach, stony shores), and at server start the log lists every land biome
+  that still has no row, so it can be added by hand. Trenches use the ocean biome tags.
+  Not tested with the Archipelago World jar itself (CurseForge is not reachable from the build machine).
+- **Multiplayer.** Checked on a dedicated server with a client connected over the network (see Testing). The
+  worldgen config is server-side only; clients don't need it.
+
+## 0.10.0 changes
+
+- **Deposit Scanner.** Crafted from an electron tube, a compass and four brass sheets
+  (` E ` / `BCB` / ` B `). Right-click it to open a sonar screen: green rings and crosshair, a turning sweep, and a
+  dot for every deposit in the 3x3 chunks around you (the faint grid is those chunks). Dot colour is the size: green
+  Small, yellow Moderate, orange Large, red GIGANTIC, purple Bottomless. "SCAN DEG" and "TARGETS" sit on top with the
+  range and the nearest deposit. Hover a dot for its size, distance, height and whether it is above or below you. The
+  radar turns with you (up is the way you face, "N" marks north). It keeps updating while held and closes if you put
+  it away. Ponder scene included.
+- **Config**: server `scanner` category (enabled, radiusChunks 1 = 3x3 up to 4 = 9x9, intervalTicks, showsBottomless);
+  client `radar` category (headingUp, sweepSeconds, legend).
+
+## 0.9.0 changes
+
+- **Ponder scenes** (hold W over an item, like Create): making the Drill Core, making the Diamond Drill Bit,
+  assembling the drill and bit durability, mining deposits with the drill, the drill screen and docking ships,
+  and the deposit types. Schematics and their lang text come from `tools/gen_ponder.py` (run after
+  `gen_resources.py`).
+- **Config screen and categories.** The Mods list's Config button opens Create's config screen. Settings moved to a
+  **server** config (`<world>/serverconfig/oredeposits-server.toml`, synced to players) with categories:
+  `deposits` (tier sizes and weights, depleted block, whether players can break deposits), `drill` (`speed`:
+  full-speed RPM, minimum RPM, cycle times, items per cycle; stress impact; glow; `bit`: wear on/off, uses lost per
+  mining), `ships` (drilling on ships, docking), `worldgen` (surface clusters, ocean trenches, lava-lake deposits on
+  or off). A **client** config has goggle info, item tooltips and the head animation. The old
+  `config/oredeposits-common.toml` is no longer read.
+- **Deposits can't be moved by contraptions or ships.** They were already tagged `create:non_movable` and
+  `simulated:non_movable`; a game test now glues a ship over deposits and assembles it the way the Physics
+  Assembler does, and checks the deposits stay (`./gradlew runGameTestServer -PwithAeronautics`).
+
+## 0.8.0 / 0.8.1 changes
+
+- **Deposit sizes**: Small 128, Moderate 256, Large 512, GIGANTIC 768 units. A config still on the old defaults
+  (1024 / 4096 / 8192 / 12288) is moved to the new ones when it loads; custom values are kept.
+- **Incomplete Drill.** The drill recipe now makes an Incomplete Drill (copper sheet / copper casing / copper sheet,
+  fluid pipe / Drill Core / fluid pipe, three copper sheets). Right-click a placed one with a Diamond Drill Bit to fit
+  the bit (like andesite alloy on casing), or craft Incomplete Drill + Diamond Drill Bit for a fresh drill.
+- **Drill bit wear.** The drill item shows "Drill Bit: x/8". A new drill is 8/8; every time the whole drill is mined
+  (pickaxe or wrench) it drops with one use less. Mining a 1/8 drill gives back an Incomplete Drill.
+- **Drill screen.** Right-click the drill (empty hand or any item but a wrench; sneak to skip) to open it. It shows
+  status, RPM and drilling speed, stress, seconds per block, a progress bar, the deposit (tier and units left, or
+  Bottomless), bit wear, whether the drill is on a Sable ship and whether it has a redstone signal, plus the
+  **Dock with redstone** toggle.
+- **Drills on Sable / Aeronautics ships.** A drill on an assembled ship mines the world deposit its head is touching
+  while it gets rotation. With docking ON, a redstone signal to the drill locks the ship in place on the deposit
+  (a Sable fixed constraint); turning the signal off releases it.
+- **Speed follows RPM.** Drilling speed is RPM / 256 (config `fullSpeedRpm`), capped at full speed, which is still
+  1 block per second on finite deposits (3 s on bottomless).
+- **Ocean trenches** now spawn in any ocean (`#minecraft:is_ocean`, `#c:is_ocean`) with at least 8 blocks of water,
+  and are cut down to about y 30 (`oceanTrench.bottomY`, +-3; always at least 8 blocks into the floor).
+- **Bottomless deposits and bedrock** (0.8.1). A lava-lake deposit whose spot is bedrock now replaces that bedrock
+  (bedrock palette) instead of being lost to it. The y -64 bottom layer is never replaced, so no one can dig to the
+  void. (0.8.0 briefly gave every bottomless deposit a vein down to y -63; that was removed in 0.8.1.)
+- **Bottomless palettes**: deepslate (old deposits), tuff (trenches), blackstone (lava lakes) and bedrock (where the
+  deposit replaced bedrock).
+
+## Config
+
+`<world>/serverconfig/oredeposits-server.toml` (since 0.9.0; see above): per-tier `amount` and `weight`, `finiteCycleTicks`, `bottomlessCycleTicks`,
+`stressImpact`. `config/oredeposits-worldgen.json`: everything about where deposits spawn (see 0.7.0 above).
 
 ## Not done yet
 
 - A real play-test on the Elevated SMP server. Compatibility with the pack's Sable 2.0.5 and Aeronautics 1.3.1 is
   checked with `./gradlew runGameTestServer -PwithAeronautics` (server starts, tests pass, deposits are in
   `#simulated:non_movable`), but nobody has tried assembling a ship over a deposit yet.
-- Copper and zinc biome groups are still the proposals from PLAN.md.
+- Copper and zinc biome groups are still the proposals from PLAN.md (now easy to change in the worldgen config).
 
 ## Screenshots
 

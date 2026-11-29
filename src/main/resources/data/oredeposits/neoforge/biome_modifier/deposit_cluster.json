@@ -1,0 +1,8 @@
+{
+  "type": "neoforge:add_features",
+  "biomes": {
+    "type": "neoforge:any"
+  },
+  "features": "oredeposits:deposit_cluster",
+  "step": "local_modifications"
+}

@@ -22,6 +22,14 @@ public enum Mineral {
         return id;
     }
 
+    @org.jetbrains.annotations.Nullable
+    public static Mineral byId(String id) {
+        for (Mineral m : values())
+            if (m.id.equalsIgnoreCase(id))
+                return m;
+        return null;
+    }
+
     public MapColor mapColor() {
         return mapColor;
     }

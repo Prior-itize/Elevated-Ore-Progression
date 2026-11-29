@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "oredeposits:item/incomplete_diamond_drill_bit"
+  }
+}

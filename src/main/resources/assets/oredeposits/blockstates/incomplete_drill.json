@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "oredeposits:block/deposit_drill/block_copper"
+    },
+    "facing=down": {
+      "model": "oredeposits:block/deposit_drill/block_copper",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "oredeposits:block/deposit_drill/block_copper",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "oredeposits:block/deposit_drill/block_copper",
+      "x": 90,
+      "y": 180
+    },
+    "facing=east": {
+      "model": "oredeposits:block/deposit_drill/block_copper",
+      "x": 90,
+      "y": 90
+    },
+    "facing=west": {
+      "model": "oredeposits:block/deposit_drill/block_copper",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

@@ -23,7 +23,7 @@ public class DepositDrillVisual extends OrientedRotatingVisual<DepositDrillBlock
     }
 
     private void applySpeed() {
-        rotatingModel.setup(blockEntity, blockEntity.isRunning() ? blockEntity.getSpeed() : 0)
+        rotatingModel.setup(blockEntity, blockEntity.isRunning() && com.example.oredeposits.Config.get(com.example.oredeposits.Config.DRILL_HEAD_ANIMATION) ? blockEntity.getSpeed() : 0)
                 .setChanged();
     }
 }

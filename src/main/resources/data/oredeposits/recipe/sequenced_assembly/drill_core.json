@@ -1,0 +1,97 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "item": "create:copper_sheet"
+  },
+  "loops": 3,
+  "results": [
+    {
+      "id": "oredeposits:drill_core",
+      "chance": 80.0
+    },
+    {
+      "id": "create:copper_nugget",
+      "chance": 8.0
+    },
+    {
+      "id": "create:powdered_obsidian",
+      "chance": 6.0
+    },
+    {
+      "id": "create:copper_sheet",
+      "chance": 4.0
+    },
+    {
+      "id": "minecraft:cobblestone",
+      "chance": 2.0
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:cutting",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_drill_core"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_drill_core"
+        }
+      ],
+      "processing_time": 50
+    },
+    {
+      "type": "create:filling",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_drill_core"
+        },
+        {
+          "type": "neoforge:single",
+          "amount": 250,
+          "fluid": "minecraft:lava"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_drill_core"
+        }
+      ]
+    },
+    {
+      "type": "create:filling",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_drill_core"
+        },
+        {
+          "type": "neoforge:single",
+          "amount": 250,
+          "fluid": "minecraft:water"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_drill_core"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "oredeposits:incomplete_drill_core"
+        }
+      ],
+      "results": [
+        {
+          "id": "oredeposits:incomplete_drill_core"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "oredeposits:incomplete_drill_core"
+  }
+}

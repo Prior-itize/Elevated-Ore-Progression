@@ -1,28 +1,14 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "category": "misc",
-  "pattern": [
-    "SCS",
-    "PBP",
-    "SDS"
-  ],
-  "key": {
-    "S": {
-      "item": "create:copper_sheet"
+  "ingredients": [
+    {
+      "item": "oredeposits:incomplete_drill"
     },
-    "C": {
-      "item": "create:copper_casing"
-    },
-    "P": {
-      "item": "create:fluid_pipe"
-    },
-    "B": {
-      "item": "oredeposits:bore_mechanism"
-    },
-    "D": {
-      "item": "create:mechanical_drill"
+    {
+      "item": "oredeposits:diamond_drill_bit"
     }
-  },
+  ],
   "result": {
     "id": "oredeposits:deposit_drill",
     "count": 1
