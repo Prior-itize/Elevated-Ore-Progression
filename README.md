@@ -16,6 +16,8 @@ mineral-specific biomes, and a Create-powered Deposit Drill that extracts minera
 Mod id `oredeposits` (kept so existing worlds keep their blocks and items), display name "Elevated: Ore Progression",
 jar `elevated-ore-progression-neoforge-1.21.1-<version>.jar`.
 
+Every past release jar, with checksums and per-version notes, is archived in [`versions/`](versions/README.md).
+
 ## CurseForge
 
 Release material (description, changelog, upload checklist) is in `docs/curseforge/`. The logo is
