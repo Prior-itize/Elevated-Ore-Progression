@@ -8,6 +8,7 @@ Mod id is `oredeposits` in every version, so worlds can be upgraded in place.
 
 | Version | Date | Jar | Highlights | Source |
 |---|---|---|---|---|
+| [0.11.0](0.11.0/CHANGES.md) | 2026-11-29 | [jar](0.11.0/elevated-ore-progression-neoforge-1.21.1-0.11.0.jar) | Trench regions, millstone nuggets | `15ef5c8` |
 | [0.10.0](0.10.0/CHANGES.md) | 2026-11-29 | [jar](0.10.0/elevated-ore-progression-neoforge-1.21.1-0.10.0.jar) | Deposit Scanner, first CurseForge release | `390a65a` |
 | [0.9.0](0.9.0/CHANGES.md) | 2026-11-29 | [jar](0.9.0/elevated-ore-progression-neoforge-1.21.1-0.9.0.jar) | Ponder scenes, server/client config screen | `cda531f` |
 | [0.8.1](0.8.1/CHANGES.md) | 2026-11-28 | [jar](0.8.1/elevated-ore-progression-neoforge-1.21.1-0.8.1.jar) | Bottomless deposits replace bedrock, no vein | `03e45bb` |
