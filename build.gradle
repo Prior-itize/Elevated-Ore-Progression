@@ -101,6 +101,9 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             mod_license            : mod_license,
             mod_version            : mod_version,
             mod_authors            : mod_authors,
+            mod_credits            : mod_credits,
+            mod_url                : mod_url,
+            mod_issues_url         : mod_issues_url,
             mod_description        : mod_description
     ]
     inputs.properties replaceProperties
@@ -113,4 +116,13 @@ neoForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+tasks.named('jar', Jar).configure {
+    from('LICENSE') { rename { "LICENSE_${mod_id}" } }
+    manifest.attributes([
+            'Implementation-Title'  : mod_name,
+            'Implementation-Version': mod_version,
+            'Implementation-Vendor' : mod_authors,
+    ])
 }
