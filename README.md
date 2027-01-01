@@ -27,7 +27,7 @@ Release material (description, changelog, upload checklist) is in `docs/cursefor
 
 ```
 ./gradlew build               # jar in build/libs/
-./gradlew runGameTestServer   # 11 server-side game tests
+./gradlew runGameTestServer   # 25 server-side game tests
 ./gradlew runServer / runClient
 ```
 
@@ -161,6 +161,29 @@ without an extra dependency.
   Not tested with the Archipelago World jar itself (CurseForge is not reachable from the build machine).
 - **Multiplayer.** Checked on a dedicated server with a client connected over the network (see Testing). The
   worldgen config is server-side only; clients don't need it.
+
+## 0.12.0 changes
+
+- **No metal farming.** Renewable sources of iron, gold, copper, zinc and brass (item tag `#oredeposits:core_metals`)
+  are off: mob drops (iron golems, zombies, husks, drowned, zombified piglins, and any modded mob), piglin bartering,
+  fishing and gifts, villager offers that sell them, and these recipes: washing gravel, red sand and soul sand (they
+  keep their flint, dead bush and quartz), and melting gear into nuggets. Redstone automation, ores, chest loot,
+  deposits and ore processing are not touched. Crushing tuff, crimsite, ochrum, asurine and veridium still gives metal,
+  because those stones can't be made, only dug up.
+- **Riptide is off.** It can't be rolled, bought or found, and tridents that have it can be thrown but don't launch
+  the player. Their tooltip says so.
+- **`/disable [true|false]`** (operators). Turns off the item in your main hand: its recipes go away for everyone, it
+  is taken out of loot, mob drops and trades, and players who are not operators don't see it in JEI. The parameter is
+  whether it is also wiped from those players' inventories: `true` (the default) removes it from the inventory, armour,
+  off hand, cursor and crafting grid and they can't pick it up; `false` leaves existing copies alone. Run it again to
+  change the setting. `/disable list` shows what is off; `/enable [item]` turns the held or named item back on.
+  Saved per world in `<world>/serverconfig/oredeposits-disabled-items.json`.
+  - It works on the whole item, not on one enchantment or potion: disabling an enchanted book disables all of them.
+  - A Create machine that is already running a recipe keeps going until its input changes or its chunk reloads.
+  - With `false`, copies already sitting in chests in the world can still be taken.
+- **Config**: server `farming` category (`disableMetalFarming`, `renewableMetalRecipes`, `disableRiptide`), applied
+  without a restart. Add recipe ids from other mods to `renewableMetalRecipes` (in the file; the config screen can't edit lists).
+- JEI is an optional dependency; `./gradlew runClient -PwithJei` loads it.
 
 ## 0.11.0 changes
 
