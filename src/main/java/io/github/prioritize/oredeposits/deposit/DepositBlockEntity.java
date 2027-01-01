@@ -55,6 +55,7 @@ public class DepositBlockEntity extends BlockEntity {
         this.remaining = tier.amount();
         this.starting = this.remaining;
         setChanged();
+        reindex();
     }
 
     /** Fixes the tier without filling the deposit yet, so the amount follows the config when it is first drilled. */
@@ -64,6 +65,12 @@ public class DepositBlockEntity extends BlockEntity {
         this.remaining = -1;
         this.starting = -1;
         setChanged();
+        reindex();
+    }
+
+    private void reindex() {
+        if (level instanceof net.minecraft.server.level.ServerLevel server)
+            io.github.prioritize.oredeposits.scanner.DepositIndex.markChanged(server, worldPosition);
     }
 
     /** Sets the remaining amount directly (used by game tests and admin tooling). */

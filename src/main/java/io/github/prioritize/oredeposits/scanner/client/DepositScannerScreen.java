@@ -3,24 +3,15 @@ package io.github.prioritize.oredeposits.scanner.client;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.joml.Matrix4f;
-
 import io.github.prioritize.oredeposits.Config;
 import io.github.prioritize.oredeposits.deposit.DepositTier;
+import io.github.prioritize.oredeposits.mineral.Mineral;
 import io.github.prioritize.oredeposits.scanner.DepositScannerItem;
 import io.github.prioritize.oredeposits.scanner.ScanResultPayload;
 import io.github.prioritize.oredeposits.scanner.ScannerData;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
@@ -37,7 +28,7 @@ public class DepositScannerScreen extends Screen {
     static final int[] COLORS = {0x7CFF6B, 0xFFE14D, 0xFF9A2E, 0xFF4040, 0xD070FF};
     private static final float WEDGE_DEGREES = 70;
 
-    private record Blip(float sx, float sy, int kind, int y, int dist) {}
+    private record Blip(float sx, float sy, int kind, int y, int dist, Mineral mineral) {}
 
     public DepositScannerScreen() {
         super(Component.translatable("oredeposits.scanner.title"));
@@ -113,11 +104,12 @@ public class DepositScannerScreen extends Screen {
         // blips
         List<Blip> blips = new ArrayList<>();
         if (fresh) {
-            for (int e : scan.entries()) {
-                double wx = scan.minX() + ScanResultPayload.dx(e) + 0.5 - px, wz = scan.minZ() + ScanResultPayload.dz(e) + 0.5 - pz;
+            for (ScanResultPayload.Dot e : scan.dots()) {
+                double wx = scan.minX() + e.dx() + 0.5 - px, wz = scan.minZ() + e.dz() + 0.5 - pz;
                 float[] p = toScreen(wx, wz, sin, cos);
                 float sx = cx + p[0] * scale, sy = cy + p[1] * scale;
-                blips.add(new Blip(sx, sy, ScanResultPayload.kind(e), ScanResultPayload.y(e), (int) Math.round(Math.sqrt(wx * wx + wz * wz))));
+                blips.add(new Blip(sx, sy, e.kind(), e.y(), (int) Math.round(Math.sqrt(wx * wx + wz * wz)),
+                        Mineral.values()[Mth.clamp(e.mineral(), 0, Mineral.values().length - 1)]));
             }
         }
         for (Blip b : blips) {
@@ -184,8 +176,10 @@ public class DepositScannerScreen extends Screen {
     private List<FormattedCharSequence> describe(Blip b, Player player) {
         List<FormattedCharSequence> lines = new ArrayList<>();
         Component name = b.kind >= ScanResultPayload.KIND_BOTTOMLESS
-                ? Component.translatable("oredeposits.scanner.dot.bottomless")
+                ? Component.translatable("oredeposits.scanner.dot.bottomless",
+                        Component.translatable("block.oredeposits.bottomless_" + b.mineral.id() + "_deposit"))
                 : Component.translatable("oredeposits.scanner.dot.deposit",
+                        Component.translatable("block.oredeposits." + b.mineral.id() + "_deposit"),
                         Component.translatable(DepositTier.byOrdinal(b.kind).translationKey()));
         lines.add(name.copy().withColor(COLORS[Math.min(b.kind, COLORS.length - 1)]).getVisualOrderText());
         int dy = b.y - player.getBlockY();
@@ -207,81 +201,5 @@ public class DepositScannerScreen extends Screen {
                              double x0, double z0, double x1, double z1, int color, float alpha) {
         float[] a = toScreen(x0, z0, sin, cos), b = toScreen(x1, z1, sin, cos);
         s.quadLine(cx + a[0] * scale, cy + a[1] * scale, cx + b[0] * scale, cy + b[1] * scale, 1, color, alpha);
-    }
-
-    /** Collects coloured triangles and draws them in one go. */
-    private static final class Shapes {
-        private final Matrix4f pose;
-        private final BufferBuilder buf;
-        private boolean empty = true;
-
-        Shapes(Matrix4f pose) {
-            this.pose = pose;
-            this.buf = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
-        }
-
-        void vertex(float x, float y, int rgb, float a) {
-            buf.addVertex(pose, x, y, 0).setColor((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, (int) (Mth.clamp(a, 0, 1) * 255));
-            empty = false;
-        }
-
-        void triangle(float x0, float y0, float x1, float y1, float x2, float y2, int rgb, float a) {
-            vertex(x0, y0, rgb, a);
-            vertex(x1, y1, rgb, a);
-            vertex(x2, y2, rgb, a);
-        }
-
-        void quad(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int rgb, float a) {
-            triangle(x0, y0, x1, y1, x2, y2, rgb, a);
-            triangle(x0, y0, x2, y2, x3, y3, rgb, a);
-        }
-
-        void quadLine(float x0, float y0, float x1, float y1, float w, int rgb, float a) {
-            float dx = x1 - x0, dy = y1 - y0, len = Mth.sqrt(dx * dx + dy * dy);
-            if (len < 1e-3f)
-                return;
-            float nx = -dy / len * w / 2, ny = dx / len * w / 2;
-            quad(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, x0 - nx, y0 - ny, rgb, a);
-        }
-
-        void ring(float cx, float cy, float r, float w, int rgb, float a) {
-            int seg = Math.max(32, (int) r);
-            for (int i = 0; i < seg; i++) {
-                float t0 = Mth.TWO_PI * i / seg, t1 = Mth.TWO_PI * (i + 1) / seg;
-                float ri = r - w / 2, ro = r + w / 2;
-                quad(cx + ri * Mth.cos(t0), cy + ri * Mth.sin(t0), cx + ro * Mth.cos(t0), cy + ro * Mth.sin(t0),
-                        cx + ro * Mth.cos(t1), cy + ro * Mth.sin(t1), cx + ri * Mth.cos(t1), cy + ri * Mth.sin(t1), rgb, a);
-            }
-        }
-
-        /** Pie slice between two angles in degrees, clockwise from straight up. */
-        void sector(float cx, float cy, float r, float a0, float a1, int rgb, float a) {
-            int seg = 3;
-            for (int i = 0; i < seg; i++) {
-                float t0 = (a0 + (a1 - a0) * i / seg) * Mth.DEG_TO_RAD, t1 = (a0 + (a1 - a0) * (i + 1) / seg) * Mth.DEG_TO_RAD;
-                triangle(cx, cy, cx + r * Mth.sin(t0), cy - r * Mth.cos(t0), cx + r * Mth.sin(t1), cy - r * Mth.cos(t1), rgb, a);
-            }
-        }
-
-        void disc(float cx, float cy, float r, int rgb, float a) {
-            int seg = 16;
-            for (int i = 0; i < seg; i++) {
-                float t0 = Mth.TWO_PI * i / seg, t1 = Mth.TWO_PI * (i + 1) / seg;
-                triangle(cx, cy, cx + r * Mth.cos(t1), cy + r * Mth.sin(t1), cx + r * Mth.cos(t0), cy + r * Mth.sin(t0), rgb, a);
-            }
-        }
-
-        void draw() {
-            MeshData mesh = buf.build();
-            if (mesh == null || empty)
-                return;
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
-            RenderSystem.disableCull();
-            RenderSystem.setShader(GameRenderer::getPositionColorShader);
-            BufferUploader.drawWithShader(mesh);
-            RenderSystem.enableCull();
-            RenderSystem.disableBlend();
-        }
     }
 }

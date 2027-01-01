@@ -26,7 +26,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.items.IItemHandler;
 
 /**
  * Runs the extraction cycle. The server decides everything; the client only receives {@code running}
@@ -34,6 +33,9 @@ import net.neoforged.neoforge.items.IItemHandler;
  */
 public class DepositDrillBlockEntity extends KineticBlockEntity {
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+    private static final String TAG_STORAGE = "Storage";
+    private static final String TAG_STORED = "Stored";
+    private static final String TAG_AUGER = "Auger";
     private static final String TAG_PROGRESS = "Progress";
     private static final String TAG_RUNNING = "Running";
     private static final String TAG_STATUS = "Status";
@@ -50,6 +52,14 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     public static final int UNITS_NONE = -2, UNITS_BOTTOMLESS = -1;
 
     public enum Status { IDLE, NO_DEPOSIT, NO_POWER, OUTPUT_BLOCKED, RUNNING }
+
+    /** An Auger Shaft on the drill's shaft side: none, carrying items away, or turning towards the drill. */
+    public enum Auger { NONE, LIFTING, REVERSED }
+
+    private final DrillStorage storage = new DrillStorage(this::setChanged);
+    /** Items in the storage and the auger's state, synced for the goggles and the screen. */
+    private int stored;
+    private Auger auger = Auger.NONE;
 
     /** Drilling progress in ticks at full speed; grows by (RPM / full-speed RPM) each tick. */
     private float progress;
@@ -76,6 +86,14 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
 
     public Status getStatus() {
         return status;
+    }
+
+    public DrillStorage getStorage() {
+        return storage;
+    }
+
+    public Auger getAuger() {
+        return auger;
     }
 
     public boolean isRunning() {
@@ -163,7 +181,14 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
         updateDocking();
         boolean flagsChanged = wasShip != onShip || wasPowered != powered || wasDocked != docked;
 
+        Auger wasAuger = auger;
+        auger = readAuger();
         Status next = runCycle();
+        // With an auger carrying items away, everything goes up it; otherwise into the containers at the sides.
+        if (auger != Auger.LIFTING && (outputThisTick || level.getGameTime() % 8 == 0) && !storage.isEmpty())
+            storage.moveOneStack(DrillOutput.containers(level, worldPosition, getFacing()));
+        int nowStored = storage.itemCount();
+        flagsChanged |= wasAuger != auger || nowStored != stored && level.getGameTime() % 10 == 0;
         boolean nowRunning = next == Status.RUNNING;
         int units = readDepositUnits();
         int tier = readDepositTier();
@@ -178,8 +203,25 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
             depositTier = tier;
             depositStarting = starting;
             cycleTicks = cycle;
+            stored = nowStored;
             sendData();
         }
+    }
+
+    private Auger readAuger() {
+        Direction back = getFacing().getOpposite();
+        if (getSpeed() == 0 || !DrillOutput.isAuger(level.getBlockState(worldPosition.relative(back))))
+            return Auger.NONE;
+        // An auger moves items along its axis, towards positive when it turns with positive speed.
+        return getSpeed() > 0 == (back.getAxisDirection() == Direction.AxisDirection.POSITIVE) ? Auger.LIFTING : Auger.REVERSED;
+    }
+
+    /** Broken or replaced (not moved by a ship or contraption, which take the block entity's data along). */
+    @Override
+    public void destroy() {
+        super.destroy();
+        if (level != null && !level.isClientSide)
+            storage.drop(level, worldPosition);
     }
 
     /** Docks the ship to the deposit while on a ship, docking is enabled and a redstone signal is on. */
@@ -239,18 +281,17 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
                 return Status.RUNNING;
         }
 
-        // Cycle complete: output first, so a full container pauses without consuming the deposit.
+        // Cycle complete: output first, so a full storage pauses without consuming the deposit.
         int count = Config.get(Config.ITEMS_PER_CYCLE);
         if (depositBE != null)
             count = Math.min(count, depositBE.getRemaining());
         ItemStack output = new ItemStack(ModItems.RICH_COBBLESTONE.get(deposit.mineral()).get(), count);
-        IItemHandler target = DrillOutput.findAccepting(level, worldPosition, getFacing(), output);
-        if (target == null)
+        if (!storage.fits(output))
             return Status.OUTPUT_BLOCKED;
 
         if (depositBE != null && depositBE.extract(count) <= 0)
             return pause(Status.NO_DEPOSIT, true);
-        DrillOutput.insert(target, output);
+        storage.store(output);
         progress = 0;
         outputThisTick = true;
         setChanged();
@@ -297,6 +338,11 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
+        if (clientPacket)
+            tag.putInt(TAG_STORED, stored);
+        else
+            tag.put(TAG_STORAGE, storage.serializeNBT(registries));
+        tag.putString(TAG_AUGER, auger.name());
         tag.putBoolean(TAG_RUNNING, running);
         tag.putString(TAG_STATUS, status.name());
         tag.putInt(TAG_UNITS, depositUnits);
@@ -314,6 +360,15 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
+        if (clientPacket)
+            stored = tag.getInt(TAG_STORED);
+        else if (tag.contains(TAG_STORAGE))
+            storage.deserializeNBT(registries, tag.getCompound(TAG_STORAGE));
+        try {
+            auger = Auger.valueOf(tag.getString(TAG_AUGER));
+        } catch (IllegalArgumentException e) {
+            auger = Auger.NONE;
+        }
         running = tag.getBoolean(TAG_RUNNING);
         try {
             status = Status.valueOf(tag.getString(TAG_STATUS));
@@ -392,6 +447,13 @@ public class DepositDrillBlockEntity extends KineticBlockEntity {
         tooltip.add(Component.literal("    ")
                 .append(Component.translatable("oredeposits.drill.bit", bitUses, ModDataComponents.MAX_BIT_USES))
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.literal("    ")
+                .append(Component.translatable("oredeposits.drill.stored", String.format("%,d", stored)))
+                .withStyle(ChatFormatting.GRAY));
+        if (auger != Auger.NONE)
+            tooltip.add(Component.literal("    ")
+                    .append(Component.translatable("oredeposits.drill.auger." + auger.name().toLowerCase()))
+                    .withStyle(auger == Auger.LIFTING ? ChatFormatting.GREEN : ChatFormatting.GOLD));
         if (depositUnits == UNITS_BOTTOMLESS)
             tooltip.add(Component.literal("    ")
                     .append(Component.translatable("oredeposits.drill.deposit.bottomless"))

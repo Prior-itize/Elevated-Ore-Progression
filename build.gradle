@@ -87,6 +87,22 @@ dependencies {
     if (project.hasProperty('withJei'))
         runtimeOnly("mezz.jei:jei-1.21.1-neoforge:${jei_version}") { transitive = false }
 
+    // Create: Radars and Create: Diesel Generators are optional; only compat/ and mixin/ name their classes.
+    // -PwithRadars, -PwithOil and -PwithBackport load them (and Vanilla Backport) for testing.
+    compileOnly("maven.modrinth:create-radars:${radars_version}") { transitive = false }
+    compileOnly("maven.modrinth:create-diesel-generators:${diesel_generators_version}") { transitive = false }
+    if (project.hasProperty('withRadars')) {
+        runtimeOnly("maven.modrinth:create-radars:${radars_version}")
+        runtimeOnly("maven.modrinth:create-big-cannons:${cbc_version}")
+        runtimeOnly("maven.modrinth:rpl:${rpl_version}")
+    }
+    if (project.hasProperty('withOil'))
+        runtimeOnly("maven.modrinth:create-diesel-generators:${diesel_generators_version}")
+    if (project.hasProperty('withBackport')) {
+        runtimeOnly("maven.modrinth:vanillabackport:${vanilla_backport_version}")
+        runtimeOnly("maven.modrinth:platform:${platform_version}")
+    }
+
     // ./gradlew runServer -PwithAeronautics loads the pack's Sable and Create Aeronautics versions for compatibility
     // testing. They are never compile dependencies.
     if (project.hasProperty('withAeronautics')) {

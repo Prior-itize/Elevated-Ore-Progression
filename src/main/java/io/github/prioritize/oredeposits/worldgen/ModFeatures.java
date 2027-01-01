@@ -28,6 +28,10 @@ public final class ModFeatures {
     public static final DeferredHolder<Feature<?>, LavaPoolDepositFeature> LAVA_POOL_DEPOSIT =
             FEATURES.register("lava_pool_deposit", LavaPoolDepositFeature::new);
 
+    /** Clusters on cave floors in the underground biome class. */
+    public static final DeferredHolder<Feature<?>, CaveDepositFeature> CAVE_DEPOSIT =
+            FEATURES.register("cave_deposit", CaveDepositFeature::new);
+
     public static final DeferredHolder<StructureType<?>, StructureType<OreTrenchStructure>> ORE_TRENCH =
             STRUCTURE_TYPES.register("ore_trench", () -> () -> OreTrenchStructure.CODEC);
     public static final DeferredHolder<StructurePieceType, StructurePieceType> ORE_TRENCH_PIECE =

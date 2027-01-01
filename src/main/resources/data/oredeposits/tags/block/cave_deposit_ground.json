@@ -1,0 +1,26 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:moss_block",
+    "minecraft:clay",
+    "minecraft:dripstone_block",
+    "minecraft:calcite",
+    "minecraft:sculk",
+    "minecraft:gravel",
+    "minecraft:smooth_basalt",
+    "#minecraft:base_stone_overworld",
+    "#minecraft:dirt",
+    {
+      "id": "minecraft:sulfur",
+      "required": false
+    },
+    {
+      "id": "minecraft:potent_sulfur",
+      "required": false
+    },
+    {
+      "id": "minecraft:cinnabar",
+      "required": false
+    }
+  ]
+}

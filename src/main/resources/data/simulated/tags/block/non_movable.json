@@ -40,6 +40,22 @@
     {
       "id": "oredeposits:bottomless_zinc_deposit",
       "required": false
+    },
+    {
+      "id": "oredeposits:quartz_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:bottomless_quartz_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:redstone_deposit",
+      "required": false
+    },
+    {
+      "id": "oredeposits:bottomless_redstone_deposit",
+      "required": false
     }
   ]
 }

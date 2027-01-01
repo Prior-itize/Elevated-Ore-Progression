@@ -9,10 +9,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.SlotItemHandler;
 
 /**
- * The drill's screen: live drill info plus the "dock with redstone" toggle. It has no slots. The server fills
+ * The drill's screen: live drill info, its storage, and the "dock with redstone" toggle. The server fills
  * {@link ContainerData} from the block entity each tick; values travel as shorts, so big numbers are split in two.
  */
 public class DrillMenu extends AbstractContainerMenu {
@@ -20,7 +22,10 @@ public class DrillMenu extends AbstractContainerMenu {
 
     public static final int STATUS = 0, RPM = 1, STRESS_HI = 2, STRESS_LO = 3, SPEED_PCT = 4, PROGRESS = 5,
             SEC_X10 = 6, UNITS_HI = 7, UNITS_LO = 8, START_HI = 9, START_LO = 10, TIER = 11, BIT = 12,
-            DOCK_MODE = 13, DOCKED = 14, ON_SHIP = 15, POWERED = 16, COUNT = 17;
+            DOCK_MODE = 13, DOCKED = 14, ON_SHIP = 15, POWERED = 16, AUGER = 17, COUNT = 18;
+
+    /** Where the slots are; the info panel is left of them. */
+    public static final int SLOTS_X = 212, STORAGE_Y = 20, INVENTORY_Y = 90;
 
     private final ContainerData data;
     private final DepositDrillBlockEntity drill; // null on the client
@@ -31,6 +36,7 @@ public class DrillMenu extends AbstractContainerMenu {
         this.drill = null;
         this.data = new SimpleContainerData(COUNT);
         addDataSlots(data);
+        addSlots(inv, new DrillStorage(() -> {}));
     }
 
     /** Server side. */
@@ -58,6 +64,7 @@ public class DrillMenu extends AbstractContainerMenu {
                     case DOCKED -> drill.isDocked() ? 1 : 0;
                     case ON_SHIP -> drill.isOnShip() ? 1 : 0;
                     case POWERED -> drill.isPowered() ? 1 : 0;
+                    case AUGER -> drill.getAuger().ordinal();
                     default -> 0;
                 };
             }
@@ -75,6 +82,21 @@ public class DrillMenu extends AbstractContainerMenu {
             }
         };
         addDataSlots(data);
+        addSlots(inv, drill.getStorage());
+    }
+
+    private void addSlots(Inventory inv, DrillStorage storage) {
+        for (int i = 0; i < DrillStorage.SLOTS; i++)
+            addSlot(new SlotItemHandler(storage, i, SLOTS_X + i % 9 * 18, STORAGE_Y + i / 9 * 18) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return false; // only the drill fills it
+                }
+            });
+        for (int i = 0; i < 27; i++)
+            addSlot(new Slot(inv, i + 9, SLOTS_X + i % 9 * 18, INVENTORY_Y + i / 9 * 18));
+        for (int i = 0; i < 9; i++)
+            addSlot(new Slot(inv, i, SLOTS_X + i * 18, INVENTORY_Y + 58));
     }
 
     private static int hi(int v) {
@@ -121,7 +143,14 @@ public class DrillMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        return ItemStack.EMPTY;
+        Slot slot = slots.get(index);
+        if (index >= DrillStorage.SLOTS || !slot.hasItem())
+            return ItemStack.EMPTY; // nothing can be put into the drill
+        ItemStack stack = slot.getItem().copy(), before = stack.copy();
+        if (!moveItemStackTo(stack, DrillStorage.SLOTS, slots.size(), true))
+            return ItemStack.EMPTY;
+        slot.set(stack);
+        return before;
     }
 
     @Override

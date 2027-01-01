@@ -8,7 +8,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 RES = os.path.join(ROOT, "src/main/resources/assets/oredeposits")
 SRC = os.path.join(ROOT, "src/main/java/io/github/prioritize/oredeposits/ponder/DrillScenes.java")
 MOD = "oredeposits"
-MINERALS = ["iron", "copper", "gold", "zinc", "andesite"]
+MINERALS = ["iron", "copper", "gold", "zinc", "andesite", "quartz", "redstone"]
 
 # --- minimal NBT writer ---
 def _s(v): b = v.encode(); return struct.pack(">H", len(b)) + b
@@ -79,11 +79,11 @@ for x in range(1, 4):  # a beam, so the drill under it stays in view
     b[(x, 4, 2)] = "minecraft:oak_planks"
 write_structure("drill_docking", S, b)
 
-b = base()
+b = base(7)
 for i, m in enumerate(MINERALS):
-    b[(i, 1, 1)] = f"{MOD}:{m}_deposit"
-    b[(i, 1, 3)] = f"{MOD}:bottomless_{m}_deposit[palette=deepslate]"
-write_structure("deposits", S, b)
+    b[(i, 1, 2)] = f"{MOD}:{m}_deposit"
+    b[(i, 1, 4)] = f"{MOD}:bottomless_{m}_deposit[palette=deepslate]"
+write_structure("deposits", (7, 5, 7), b)
 
 b = base()
 b.update({(0, 1, 0): f"{MOD}:iron_deposit", (4, 1, 1): f"{MOD}:copper_deposit",

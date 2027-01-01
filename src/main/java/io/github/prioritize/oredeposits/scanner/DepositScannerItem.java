@@ -45,7 +45,8 @@ public class DepositScannerItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         if (!Config.get(Config.SHOW_ITEM_TOOLTIPS))
             return;
-        tooltip.add(Component.translatable("oredeposits.scanner.tooltip.1").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("oredeposits.scanner.tooltip.1",
+                Config.get(Config.SCANNER_AREA_CHUNKS), Config.get(Config.SCANNER_AREA_CHUNKS)).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("oredeposits.scanner.tooltip.2").withStyle(ChatFormatting.GRAY));
     }
 }

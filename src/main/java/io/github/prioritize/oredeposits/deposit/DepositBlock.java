@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
 
 /**
- * One class for all five minerals, finite or bottomless. Players can break deposits, but the loot tables are
+ * One class for all minerals, finite or bottomless. Players can break deposits, but the loot tables are
  * empty, so the only way to get rich cobblestone out is the deposit drill. Finite deposits keep their remaining
  * amount in a block entity ({@link FiniteDepositBlock}); bottomless deposits need no state, so they are plain blocks
  * (a block entity type on them made worldgen log a warning for every bottomless deposit it loaded).
@@ -38,6 +38,21 @@ public class DepositBlock extends Block {
 
     public boolean isBottomless() {
         return bottomless;
+    }
+
+    /** Keeps the radars' index up to date when a deposit is placed or removed. */
+    @Override
+    protected void onPlace(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (level instanceof net.minecraft.server.level.ServerLevel server)
+            io.github.prioritize.oredeposits.scanner.DepositIndex.markChanged(server, pos);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState next, boolean moving) {
+        super.onRemove(state, level, pos, next, moving);
+        if (level instanceof net.minecraft.server.level.ServerLevel server)
+            io.github.prioritize.oredeposits.scanner.DepositIndex.markChanged(server, pos);
     }
 
     /** Config playersCanBreakDeposits: off makes deposits unbreakable for survival players. */

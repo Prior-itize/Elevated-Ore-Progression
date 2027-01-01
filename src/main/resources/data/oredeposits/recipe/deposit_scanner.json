@@ -1,20 +1,29 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create_radar"
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " E ",
-    "BCB",
+    "ERE",
+    " P ",
     " B "
   ],
   "key": {
     "E": {
       "item": "create:electron_tube"
     },
-    "B": {
-      "item": "create:brass_sheet"
+    "R": {
+      "item": "create_radar:radar_receiver_block"
     },
-    "C": {
-      "item": "minecraft:compass"
+    "P": {
+      "item": "oredeposits:geophysical_radar_plate"
+    },
+    "B": {
+      "item": "create_radar:radar_bearing"
     }
   },
   "result": {

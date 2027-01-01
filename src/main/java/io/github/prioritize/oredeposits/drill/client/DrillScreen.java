@@ -20,12 +20,15 @@ import net.minecraft.world.entity.player.Inventory;
 /** Drill info and the dock toggle, drawn in Create's brass-and-andesite colours (no texture needed). */
 public class DrillScreen extends AbstractContainerScreen<DrillMenu> {
     private static final int BORDER = 0xFF5A4630, FILL = 0xFF8B7A63, INNER = 0xFF2B2622, TITLE = 0xFFF2D08A;
+    private static final int SLOT = 0xFF4A4038, SLOT_DARK = 0xFF1A1613;
+    /** Width of the info panel; the slots are to its right. */
+    private static final int PANEL = 204;
     private Button dockButton;
 
     public DrillScreen(DrillMenu menu, Inventory inv, Component title) {
         super(menu, inv, title);
-        imageWidth = 220;
-        imageHeight = 176;
+        imageWidth = 384;
+        imageHeight = 180;
     }
 
     @Override
@@ -35,7 +38,7 @@ public class DrillScreen extends AbstractContainerScreen<DrillMenu> {
                     if (minecraft != null && minecraft.gameMode != null)
                         minecraft.gameMode.handleInventoryButtonClick(menu.containerId, DrillMenu.BUTTON_TOGGLE_DOCK);
                 })
-                .bounds(leftPos + 10, topPos + imageHeight - 30, imageWidth - 20, 20)
+                .bounds(leftPos + 8, topPos + imageHeight - 28, PANEL - 10, 20)
                 .tooltip(Tooltip.create(Component.translatable("oredeposits.gui.dock.help")))
                 .build());
     }
@@ -61,16 +64,23 @@ public class DrillScreen extends AbstractContainerScreen<DrillMenu> {
         int x = leftPos, y = topPos;
         g.fill(x, y, x + imageWidth, y + imageHeight, BORDER);
         g.fill(x + 2, y + 2, x + imageWidth - 2, y + imageHeight - 2, FILL);
-        g.fill(x + 6, y + 18, x + imageWidth - 6, y + imageHeight - 36, INNER);
+        g.fill(x + 6, y + 18, x + PANEL, y + imageHeight - 34, INNER);
         // progress bar towards the next block
-        int barX = x + 10, barY = y + imageHeight - 44, barW = imageWidth - 20;
+        int barX = x + 10, barY = y + imageHeight - 41, barW = PANEL - 14;
         g.fill(barX, barY, barX + barW, barY + 4, 0xFF15110E);
         g.fill(barX, barY, barX + barW * menu.get(DrillMenu.PROGRESS) / 100, barY + 4, 0xFF6FD3C4);
+        for (var slot : menu.slots) {
+            int sx = x + slot.x, sy = y + slot.y;
+            g.fill(sx - 1, sy - 1, sx + 17, sy + 17, SLOT_DARK);
+            g.fill(sx, sy, sx + 16, sy + 16, SLOT);
+        }
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) {
         g.drawString(font, title, 8, 6, TITLE, false);
+        g.drawString(font, Component.translatable("oredeposits.gui.storage"), DrillMenu.SLOTS_X, 8, TITLE, false);
+        g.drawString(font, playerInventoryTitle, DrillMenu.SLOTS_X, DrillMenu.INVENTORY_Y - 12, TITLE, false);
         int y = 22;
         for (Component line : lines()) {
             g.drawString(font, line, 10, y, 0xFFFFFFFF, false);
@@ -107,6 +117,10 @@ public class DrillScreen extends AbstractContainerScreen<DrillMenu> {
                 .withStyle(bit <= 2 ? ChatFormatting.RED : ChatFormatting.WHITE));
         out.add(Component.translatable(menu.flag(DrillMenu.ON_SHIP) ? "oredeposits.gui.ship.yes" : "oredeposits.gui.ship.no"));
         out.add(Component.translatable(menu.flag(DrillMenu.POWERED) ? "oredeposits.gui.redstone.on" : "oredeposits.gui.redstone.off"));
+        int auger = menu.get(DrillMenu.AUGER);
+        if (auger > 0)
+            out.add(Component.translatable(auger == 1 ? "oredeposits.drill.auger.lifting" : "oredeposits.drill.auger.reversed")
+                    .withStyle(auger == 1 ? ChatFormatting.GREEN : ChatFormatting.GOLD));
         if (menu.flag(DrillMenu.DOCKED))
             out.add(Component.translatable("oredeposits.gui.docked").withStyle(ChatFormatting.GREEN));
         return out;

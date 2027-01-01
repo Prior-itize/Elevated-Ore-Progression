@@ -91,9 +91,31 @@ public class DrillGameTests {
         });
     }
 
+    private static void fillStorage(DepositDrillBlockEntity drill) {
+        for (int i = 0; i < drill.getStorage().getSlots(); i++)
+            drill.getStorage().setStackInSlot(i, new ItemStack(Items.DIRT, 64));
+    }
+
+    /** Without a container next to it the drill keeps what it digs in its own storage, which others can only take from. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void drillStoresWithoutContainer(GameTestHelper h) {
+        buildRig(h, ModBlocks.DEPOSITS.get(Mineral.QUARTZ).get(), false);
+        h.succeedWhen(() -> {
+            DepositDrillBlockEntity drill = h.getBlockEntity(DRILL);
+            h.assertTrue(drill.getStorage().itemCount() >= 3, "expected 3 rich cobblestone in the drill");
+            h.assertTrue(drill.getStorage().getStackInSlot(0).is(ModItems.RICH_COBBLESTONE.get(Mineral.QUARTZ).get()), "wrong item");
+            var handler = h.getLevel().getCapability(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK,
+                    h.absolutePos(DRILL), Direction.EAST);
+            h.assertTrue(handler != null && handler.getSlots() == 27, "the drill should offer 27 slots");
+            h.assertTrue(handler.insertItem(5, new ItemStack(Items.DIRT), true).getCount() == 1, "nothing may be put in");
+            h.assertTrue(handler.extractItem(0, 1, true).getCount() == 1, "its items should be takeable");
+        });
+    }
+
     @GameTest(template = "empty", timeoutTicks = 120)
-    public static void noContainerPausesWithoutConsuming(GameTestHelper h) {
+    public static void fullStoragePausesWithoutConsuming(GameTestHelper h) {
         buildRig(h, ModBlocks.DEPOSITS.get(Mineral.COPPER).get(), false);
+        fillStorage(h.getBlockEntity(DRILL));
         DepositBlockEntity be = h.getBlockEntity(DEPOSIT);
         be.setRemaining(5);
         h.runAfterDelay(100, () -> {
@@ -103,6 +125,63 @@ public class DrillGameTests {
             h.assertTrue(be.getRemaining() == 5, "deposit should not be consumed, remaining " + be.getRemaining());
             h.succeed();
         });
+    }
+
+    /** The storage survives saving, and its items drop when the drill is broken. */
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void storageSavesAndDrops(GameTestHelper h) {
+        buildRig(h, Blocks.STONE, false);
+        DepositDrillBlockEntity drill = h.getBlockEntity(DRILL);
+        drill.getStorage().setStackInSlot(4, new ItemStack(Items.EMERALD, 7));
+        var registries = h.getLevel().registryAccess();
+        var tag = drill.saveWithoutMetadata(registries);
+        drill.getStorage().setStackInSlot(4, ItemStack.EMPTY);
+        drill.loadWithComponents(tag, registries);
+        h.assertTrue(drill.getStorage().getStackInSlot(4).getCount() == 7, "storage not saved");
+        h.destroyBlock(DRILL);
+        h.succeedWhen(() -> h.assertItemEntityCountIs(Items.EMERALD, DRILL, 2, 7));
+    }
+
+    /** Create Simulated's auger on top passes power down and takes the ore out of the drill, if it turns the right way. */
+    @GameTest(template = "empty", timeoutTicks = 200)
+    public static void augerPowersAndEmptiesTheDrill(GameTestHelper h) {
+        if (!net.neoforged.fml.ModList.get().isLoaded("simulated")) {
+            h.succeed();
+            return;
+        }
+        auger(h, DEPOSIT.west(), 256);
+        auger(h, DEPOSIT.east(2), -256);
+        h.runAfterDelay(160, () -> {
+            DepositDrillBlockEntity up = h.getBlockEntity(DRILL.west()), down = h.getBlockEntity(DRILL.east(2));
+            if (up.getAuger() != DepositDrillBlockEntity.Auger.LIFTING) {
+                var t = up;
+                up = down;
+                down = t;
+            }
+            h.assertTrue(up.getAuger() == DepositDrillBlockEntity.Auger.LIFTING, "no auger lifts: " + up.getAuger());
+            h.assertTrue(down.getAuger() == DepositDrillBlockEntity.Auger.REVERSED, "other auger: " + down.getAuger());
+            h.assertTrue(up.isRunning() && down.isRunning(), "augers should power the drills");
+            h.assertTrue(up.getStorage().itemCount() <= 1, "lifted drill still holds " + up.getStorage().itemCount());
+            h.assertTrue(down.getStorage().itemCount() > 1, "the other drill should fill up");
+            h.succeed();
+        });
+    }
+
+    private static Block block(String mod, String id) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.fromNamespaceAndPath(mod, id));
+    }
+
+    private static void auger(GameTestHelper h, BlockPos deposit, int rpm) {
+        h.setBlock(deposit, ModBlocks.DEPOSITS.get(Mineral.IRON).get());
+        h.setBlock(deposit.above(), ModBlocks.DEPOSIT_DRILL.get().defaultBlockState()
+                .setValue(DirectionalKineticBlock.FACING, Direction.DOWN));
+        for (int y = 2; y <= 3; y++)
+            h.setBlock(deposit.above(y), block("simulated", "auger_shaft").defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AXIS, Direction.Axis.Y));
+        h.setBlock(deposit.above(4), block("create", "creative_motor").defaultBlockState()
+                .setValue(DirectionalKineticBlock.FACING, Direction.DOWN));
+        CreativeMotorBlockEntity motor = h.getBlockEntity(deposit.above(4));
+        motor.generatedSpeed.setValue(rpm);
     }
 
     @GameTest(template = "empty", timeoutTicks = 120)

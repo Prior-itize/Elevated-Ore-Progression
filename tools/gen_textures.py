@@ -100,6 +100,11 @@ MINERALS = {
     # Andesite has no ore block: stone/deepslate with chunks in andesite's own colours.
     "andesite": dict(base="minecraft:block/stone", deep="minecraft:block/deepslate",
                      pal=[((206, 206, 200), (182, 184, 172), (160, 160, 160), (124, 124, 128))], extra=2),
+    # Nether quartz in overworld rock: stone/deepslate with quartz in the nether ore's colours.
+    "quartz": dict(base="minecraft:block/stone", deep="minecraft:block/deepslate",
+                   pal=[((247, 243, 237), (233, 225, 214), (208, 190, 175), (160, 132, 120))], extra=2),
+    "redstone": dict(base="minecraft:block/redstone_ore", deep="minecraft:block/deepslate_redstone_ore",
+                     pal=[((255, 140, 120), (255, 30, 20), (190, 8, 2), (112, 8, 4))]),
 }
 SEED = {m: i * 101 + 7 for i, m in enumerate(MINERALS)}
 
@@ -523,7 +528,7 @@ def write_drill_bit():
 
 
 def scanner():
-    """Deposit Scanner: a brass handheld with a green radar screen, chunk grid, sweep and coloured blips."""
+    """Prospector's Radar: a brass handheld with a green radar screen, chunk grid, sweep and coloured blips."""
     img = np.zeros((N, N, 4))
     BR = [(92, 58, 28), (150, 101, 46), (201, 147, 66), (236, 196, 106)]  # brass, dark to light
     for y in range(2, 15):
@@ -554,7 +559,63 @@ def write_scanner():
           {"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/deposit_scanner"}})
 
 
+def radar_plate():
+    """Our pixels over Create: Radars' plate (which the model only references): copper rings around a redstone eye on
+    the front, with observer-like corner studs, and a redstone dot on the back."""
+    front, back = np.zeros((N, N, 4)), np.zeros((N, N, 4))
+    for y in range(N):
+        for x in range(N):
+            r = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
+            if r < 1.6:
+                front[y, x] = (*((255, 90, 70) if x < 8 and y < 8 else (214, 20, 12)), 255)
+            elif r < 2.6:
+                front[y, x] = (70, 16, 14, 255)
+            elif 3.9 <= r < 4.9 or 6.3 <= r < 7.2:
+                front[y, x] = (*(COPPER[4] if x + y < 15 else COPPER[2]), 255)
+            if r < 2.2:
+                back[y, x] = (*((214, 20, 12) if r < 1.2 else (70, 16, 14)), 255)
+    for cx in (1, 13):
+        for cy in (1, 13):
+            for dx in (0, 1):
+                for dy in (0, 1):
+                    front[cy + dy, cx + dx] = (*((98, 98, 98) if dx + dy < 2 else (52, 52, 52)), 255)
+            front[cy, cx] = (196, 32, 24, 255)
+    return front, back
+
+
+def write_radar_plate():
+    name = "geophysical_radar_plate"
+    front, back = radar_plate()
+    save(front, f"{A}/textures/block/{name}_front.png")
+    save(back, f"{A}/textures/block/{name}_back.png")
+    side = {"uv": [4, 0, 6, 4], "rotation": 270, "texture": "#plate"}
+    box = {"from": [0, 4, 0], "to": [16, 12, 16]}
+    def rot(r, s, t=None):
+        return {"rotation": r, **({"translation": t} if t else {}), "scale": [s] * 3}
+    wjson(f"{A}/models/block/{name}.json", {
+        "parent": "minecraft:block/block", "render_type": "minecraft:cutout",
+        "textures": {"plate": "create_radar:block/radar_plate_block", "particle": "create_radar:block/radar_plate_block",
+                     "front": f"{MOD}:block/{name}_front", "back": f"{MOD}:block/{name}_back"},
+        "elements": [
+            {**box, "faces": {**{d: side for d in DIRS[:4]},
+                              "up": {"uv": [0, 0, 4, 4], "rotation": 180, "texture": "#plate"},
+                              "down": {"uv": [0, 4, 4, 8], "texture": "#plate"}}},
+            {**box, "faces": {"up": {"uv": [0, 0, 16, 16], "texture": "#front"},
+                              "down": {"uv": [0, 0, 16, 16], "texture": "#back"}}}],
+        "display": {"thirdperson_righthand": rot([75, 45, -90], 0.375, [0, 2.5, 0]),
+                    "thirdperson_lefthand": rot([75, 45, -90], 0.375, [0, 2.5, 0]),
+                    "firstperson_righthand": rot([0, 45, 90], 0.4), "firstperson_lefthand": rot([0, 45, 90], 0.4),
+                    "ground": rot([0, 0, 90], 0.25), "gui": rot([30, 135, 90], 0.625), "fixed": rot([0, -90, 90], 0.5)}})
+    wjson(f"{A}/models/item/{name}.json", {"parent": f"{MOD}:block/{name}"})
+    model = f"{MOD}:block/{name}"
+    wjson(f"{A}/blockstates/{name}.json", {"variants": {
+        "facing=up": {"model": model}, "facing=down": {"model": model, "x": 180},
+        "facing=south": {"model": model, "x": 90}, "facing=west": {"model": model, "x": 90, "y": 90},
+        "facing=north": {"model": model, "x": 90, "y": 180}, "facing=east": {"model": model, "x": 90, "y": 270}}})
+
+
 if __name__ == "__main__":
+    write_radar_plate()
     write_scanner()
     write_drill_bit()
     write_deposits()

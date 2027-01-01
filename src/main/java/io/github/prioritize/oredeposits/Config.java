@@ -42,9 +42,10 @@ public final class Config {
     public static final ModConfigSpec.BooleanValue SURFACE_CLUSTERS;
     public static final ModConfigSpec.BooleanValue OCEAN_TRENCHES;
     public static final ModConfigSpec.BooleanValue LAVA_LAKE_DEPOSITS;
+    public static final ModConfigSpec.BooleanValue CAVE_CLUSTERS;
     // scanner
     public static final ModConfigSpec.BooleanValue SCANNER_ENABLED;
-    public static final ModConfigSpec.IntValue SCANNER_RADIUS_CHUNKS;
+    public static final ModConfigSpec.IntValue SCANNER_AREA_CHUNKS;
     public static final ModConfigSpec.IntValue SCANNER_INTERVAL_TICKS;
     public static final ModConfigSpec.BooleanValue SCANNER_SHOWS_BOTTOMLESS;
 
@@ -112,19 +113,19 @@ public final class Config {
                 .define("docking", true);
         BUILDER.pop();
 
-        BUILDER.comment("Turn deposit generation on or off. Where and how often deposits spawn is set per biome in",
+        BUILDER.comment("Turn deposit generation on or off. Where and how often deposits spawn is set per biome class in",
                 "config/oredeposits-worldgen.json. Only affects chunks generated after the change.").push("worldgen");
         SURFACE_CLUSTERS = BUILDER.comment("Finite deposit clusters on the surface.").define("surfaceClusters", true);
         OCEAN_TRENCHES = BUILDER.comment("Ocean trenches with a bottomless deposit.").define("oceanTrenches", true);
+        CAVE_CLUSTERS = BUILDER.comment("Finite deposit clusters on the floors of cave biomes.").define("caveClusters", true);
         LAVA_LAKE_DEPOSITS = BUILDER.comment("Bottomless deposits under cave lava lakes.").define("lavaLakeDeposits", true);
         BUILDER.pop();
 
-        BUILDER.comment("The Deposit Scanner's radar.").push("scanner");
+        BUILDER.comment("The Prospector's Radar.").push("scanner");
         SCANNER_ENABLED = BUILDER.comment("Whether the scanner works at all.").define("enabled", true);
-        SCANNER_RADIUS_CHUNKS = BUILDER.comment("Chunks scanned in each direction around the player's chunk.",
-                        "1 = the 3x3 chunks around you, 2 = 5x5, and so on.")
-                .defineInRange("radiusChunks", 1, 1, 4);
-        SCANNER_INTERVAL_TICKS = BUILDER.comment("Ticks between scans while a player holds a scanner (20 = 1 second).")
+        SCANNER_AREA_CHUNKS = BUILDER.comment("Width of the scanned square around the player, in chunks. 16 = the 16x16 chunks around you.")
+                .defineInRange("areaChunks", 16, 1, 64);
+        SCANNER_INTERVAL_TICKS = BUILDER.comment("Ticks between scans while a player holds the radar (20 = 1 second).")
                 .defineInRange("intervalTicks", 20, 5, 200);
         SCANNER_SHOWS_BOTTOMLESS = BUILDER.comment("Whether bottomless deposits show up on the radar.")
                 .define("showsBottomless", true);
@@ -165,7 +166,7 @@ public final class Config {
         DRILL_HEAD_ANIMATION = CLIENT.comment("Spin the drill head while the drill turns.")
                 .define("drillHeadAnimation", true);
         CLIENT.pop();
-        CLIENT.comment("The Deposit Scanner's radar screen (right-click the scanner).").push("radar");
+        CLIENT.comment("The Prospector's Radar screen (right-click the scanner).").push("radar");
         RADAR_HEADING_UP = CLIENT.comment("Turn the radar with you, so straight up is the way you face. Off = north up.")
                 .define("headingUp", true);
         RADAR_SWEEP_SECONDS = CLIENT.comment("Seconds for one turn of the sweep.").defineInRange("sweepSeconds", 3.0, 0.5, 20.0);

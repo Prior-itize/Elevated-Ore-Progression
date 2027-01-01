@@ -182,7 +182,7 @@ public final class DrillScenes {
         scene.world().showSection(util.select().position(chest), Direction.WEST);
         scene.idle(10);
         scene.overlay().showText(70)
-                .text("Rich cobblestone goes into a container next to the drill. If it's full, the drill waits")
+                .text("Rich cobblestone goes into the drill's own storage, and from there into containers next to it. An Auger Shaft on top can carry it away too")
                 .pointAt(util.vector().centerOf(chest)).placeNearTarget().attachKeyFrame();
         scene.idle(80);
         scene.overlay().showText(80)
@@ -245,25 +245,26 @@ public final class DrillScenes {
     public static void deposits(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("deposits", "Ore Deposits");
-        scene.configureBasePlate(0, 0, 5);
+        scene.configureBasePlate(0, 0, 7);
+        scene.scaleSceneView(0.8f);
         scene.showBasePlate();
         scene.idle(10);
-        Selection finite = util.select().fromTo(0, 1, 1, 4, 1, 1), bottomless = util.select().fromTo(0, 1, 3, 4, 1, 3);
+        Selection finite = util.select().fromTo(0, 1, 2, 6, 1, 2), bottomless = util.select().fromTo(0, 1, 4, 6, 1, 4);
         scene.world().showSection(finite, Direction.DOWN);
         scene.idle(15);
         scene.overlay().showText(80)
-                .text("Finite deposits: iron, copper, gold, zinc and andesite. They spawn on the surface in clusters, a big one with smaller ones around it")
-                .pointAt(util.vector().topOf(2, 1, 1)).placeNearTarget().attachKeyFrame();
+                .text("Finite deposits come in clusters, far from spawn. Which mineral you find depends on the biome: look for redstone in cave biomes")
+                .pointAt(util.vector().topOf(3, 1, 2)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         scene.overlay().showText(80)
                 .text("Each holds a set amount: Small 128, Moderate 256, Large 512 or GIGANTIC 768 blocks of rich cobblestone")
-                .pointAt(util.vector().topOf(2, 1, 1)).placeNearTarget();
+                .pointAt(util.vector().topOf(3, 1, 2)).placeNearTarget();
         scene.idle(90);
         scene.world().showSection(bottomless, Direction.DOWN);
         scene.idle(15);
         scene.overlay().showText(80)
                 .text("Bottomless deposits never run out. They are found at the bottom of ocean trenches and under big lava lakes in caves")
-                .pointAt(util.vector().topOf(2, 1, 3)).placeNearTarget().attachKeyFrame();
+                .pointAt(util.vector().topOf(3, 1, 4)).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         BottomlessDepositBlock.Palette[] palettes = {BottomlessDepositBlock.Palette.TUFF,
                 BottomlessDepositBlock.Palette.BLACKSTONE, BottomlessDepositBlock.Palette.BEDROCK};
@@ -275,7 +276,7 @@ public final class DrillScenes {
         }
         scene.overlay().showText(80)
                 .text("They come in deepslate, tuff (trenches), blackstone (lava lakes) and bedrock, where one has replaced bedrock")
-                .pointAt(util.vector().topOf(2, 1, 3)).placeNearTarget();
+                .pointAt(util.vector().topOf(3, 1, 4)).placeNearTarget();
         scene.idle(90);
         scene.overlay().showText(70)
                 .text("Deposits can't be moved by contraptions or ships, and breaking them drops nothing. Use the Deposit Drill")
@@ -286,14 +287,14 @@ public final class DrillScenes {
 
     public static void scanner(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("deposit_scanner", "Finding Deposits with the Scanner");
+        scene.title("deposit_scanner", "Finding Deposits with the Prospector's Radar");
         scene.configureBasePlate(0, 0, 5);
         scene.showBasePlate();
         scene.idle(10);
         Vec3 centre = util.vector().topOf(2, 0, 2);
         scene.overlay().showControls(centre, Pointing.DOWN, 60).rightClick().withItem(stack(ModItems.DEPOSIT_SCANNER.get()));
         scene.overlay().showText(80)
-                .text("Right-click with the Deposit Scanner to open its radar. It scans the 3x3 chunks around you")
+                .text("Right-click with the Prospector's Radar to open its screen. It scans the 16x16 chunks around you")
                 .pointAt(centre).placeNearTarget().attachKeyFrame();
         scene.idle(90);
         BlockPos[] spots = {new BlockPos(0, 1, 0), new BlockPos(4, 1, 1), new BlockPos(1, 1, 4), new BlockPos(4, 1, 4)};

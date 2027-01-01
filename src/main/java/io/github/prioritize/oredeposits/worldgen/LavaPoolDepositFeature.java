@@ -48,6 +48,8 @@ public class LavaPoolDepositFeature extends Feature<NoneFeatureConfiguration> {
         if (cfg.ores().isEmpty() || random.nextDouble() >= cfg.chancePerChunk())
             return false;
         ChunkPos chunk = new ChunkPos(context.origin());
+        if (!DepositRolls.farFromSpawn(level.getLevel().getSharedSpawnPos(), chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), DepositRolls.MARGIN))
+            return false;
         int minY = Math.max(cfg.minY(), level.getMinBuildHeight() + 1);
         int maxY = Math.min(cfg.maxY(), level.getMaxBuildHeight() - 1);
 
