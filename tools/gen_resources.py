@@ -69,7 +69,29 @@ lang = {"itemGroup.oredeposits": "Elevated: Ore Progression", "block.oredeposits
         "oredeposits.tier.gigantic": "GIGANTIC",
         "oredeposits.deposit.tooltip.bottomless": "Bottomless: never runs out, but drills 3x slower",
         "oredeposits.deposit.tooltip.bottomless_where": "Found in ocean trenches and under cave lava lakes",
-        "oredeposits.deposit.tooltip.drill": "Drops nothing when broken. Mine it with a Deposit Drill."}
+        "oredeposits.deposit.tooltip.drill": "Drops nothing when broken. Mine it with a Deposit Drill.",
+        "oredeposits.disable.done_wipe": "Disabled %s. It will be wiped from the inventories of players who are not operators.",
+        "oredeposits.disable.done_keep": "Disabled %s. Copies players already have are left alone.",
+        "oredeposits.disable.no_item": "Hold the item in your main hand first",
+        "oredeposits.disable.not_disabled": "That item is not disabled",
+        "oredeposits.disable.wiped": "%sx %s removed from your inventory: this item is disabled.",
+        "oredeposits.disable.frame": "This item is disabled",
+        "oredeposits.disable.list": "Disabled items (%s):",
+        "oredeposits.disable.list.empty": "No items are disabled",
+        "oredeposits.disable.list.wipe": "wiped from inventories",
+        "oredeposits.disable.list.keep": "not wiped",
+        "oredeposits.enable.done": "Enabled %s again",
+        "oredeposits.riptide.disabled": "Riptide is disabled on this server"}
+
+# Farming limits and /disable (the control package)
+CORE_METALS = []
+for m in ("iron", "gold", "copper", "zinc", "brass"):
+    CORE_METALS += [f"#c:nuggets/{m}", f"#c:ingots/{m}", f"#c:storage_blocks/{m}"]
+    if m != "brass":
+        CORE_METALS += [f"#c:raw_materials/{m}", f"#c:storage_blocks/raw_{m}", f"create:crushed_raw_{m}"]
+w(f"{D}/{MOD}/tags/item/core_metals.json", {"values": [{"id": i, "required": False} for i in CORE_METALS]})
+w(f"{D}/{MOD}/loot_modifiers/item_control.json", {"type": f"{MOD}:item_control", "conditions": []})
+w(f"{D}/neoforge/loot_modifiers/global_loot_modifiers.json", {"replace": False, "entries": [f"{MOD}:item_control"]})
 
 deposit_blocks = []
 for m, (name, rgb, result, chance, biomes) in MINERALS.items():

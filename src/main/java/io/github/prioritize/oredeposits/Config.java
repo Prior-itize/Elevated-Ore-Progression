@@ -1,10 +1,13 @@
 package io.github.prioritize.oredeposits;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
+import io.github.prioritize.oredeposits.control.MetalFarming;
 import io.github.prioritize.oredeposits.deposit.DepositTier;
 
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -44,6 +47,11 @@ public final class Config {
     public static final ModConfigSpec.IntValue SCANNER_RADIUS_CHUNKS;
     public static final ModConfigSpec.IntValue SCANNER_INTERVAL_TICKS;
     public static final ModConfigSpec.BooleanValue SCANNER_SHOWS_BOTTOMLESS;
+
+    // farming limits
+    public static final ModConfigSpec.BooleanValue DISABLE_METAL_FARMING;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> RENEWABLE_METAL_RECIPES;
+    public static final ModConfigSpec.BooleanValue DISABLE_RIPTIDE;
 
     /** Tier sizes before 0.8.0; a config still holding these is moved to the new defaults on load. */
     static final int[] OLD_AMOUNTS = {1024, 4096, 8192, 12288};
@@ -120,6 +128,20 @@ public final class Config {
                 .defineInRange("intervalTicks", 20, 5, 200);
         SCANNER_SHOWS_BOTTOMLESS = BUILDER.comment("Whether bottomless deposits show up on the radar.")
                 .define("showsBottomless", true);
+        BUILDER.pop();
+
+        BUILDER.comment("Limits on farming. Items turned off with /disable are in oredeposits-disabled-items.json.")
+                .push("farming");
+        DISABLE_METAL_FARMING = BUILDER.comment("Stop renewable sources of iron, gold, copper, zinc and brass: mob drops,",
+                        "piglin bartering, and the recipes in renewableMetalRecipes. Which items count is the item tag",
+                        "oredeposits:core_metals. Ores, chests and deposits are not affected.")
+                .define("disableMetalFarming", true);
+        RENEWABLE_METAL_RECIPES = BUILDER.comment("Recipes that lose their metal outputs when disableMetalFarming is on. Other",
+                        "outputs stay (washing gravel still gives flint). Add recipe ids from other mods here.")
+                .defineListAllowEmpty("renewableMetalRecipes", MetalFarming.DEFAULT_RECIPES, () -> "minecraft:example",
+                        o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+        DISABLE_RIPTIDE = BUILDER.comment("Turn off Riptide: it can't be obtained, and tridents that have it act as if they don't.")
+                .define("disableRiptide", true);
         BUILDER.pop();
     }
 
