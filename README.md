@@ -11,6 +11,7 @@ mineral-specific biomes, and a Create-powered Deposit Drill that extracts minera
 | NeoForge | 21.1.248 (declares `[21.1.219,)`) |
 | Create | 6.0.10 (declares `[6.0.10,6.1)`) |
 | Create Aeronautics / Sable | 1.3.1 / 2.0.5 in the pack. No code dependency; handled with tags |
+| Create: Radars, Create: Diesel Generators, Vanilla Backport | 5.1.3, 1.3.16 and 1.2.2 tested. All optional |
 | Java | 21 |
 
 Mod id `oredeposits` (kept so existing worlds keep their blocks and items), display name "Elevated: Ore Progression",
@@ -27,8 +28,9 @@ Release material (description, changelog, upload checklist) is in `docs/cursefor
 
 ```
 ./gradlew build               # jar in build/libs/
-./gradlew runGameTestServer   # 25 server-side game tests
+./gradlew runGameTestServer   # 36 server-side game tests
 ./gradlew runServer / runClient
+# add -PwithAeronautics -PwithRadars -PwithOil -PwithBackport -PwithJei to load the optional mods in any of these
 ```
 
 ## What is in it (milestone notes)
@@ -161,6 +163,46 @@ without an extra dependency.
   Not tested with the Archipelago World jar itself (CurseForge is not reachable from the build machine).
 - **Multiplayer.** Checked on a dedicated server with a client connected over the network (see Testing). The
   worldgen config is server-side only; clients don't need it.
+
+## 0.13.0 changes
+
+- **Biome classes.** `config/oredeposits-worldgen.json` now groups biomes into classes that share a cluster chance and ore
+  percentages. Modded biomes join a class by name (`*:red_sand_desert`) or by `#c:` tag.
+
+  | Class | Deposits | Biomes |
+  |---|---|---|
+  | hot | 70% oil, 30% gold | badlands, desert, eroded and wooded badlands, red sand desert |
+  | warm | 80% copper, 10% iron, 10% gold | jungles, savannas, mangrove swamp |
+  | temperate | 90% iron, 10% andesite | beach, plains, forests, dark forest, pale garden, cherry grove, meadow |
+  | cold | 80% zinc, 10% iron, 10% andesite | taigas, stony shore, windswept hills and forest, swamp |
+  | freezing | 80% nether quartz, 20% iron | snowy biomes, ice spikes, grove, frozen and jagged peaks |
+  | underground | 100% redstone, on cave floors | deep dark, dripstone, lush and sulfur caves |
+  | ocean | oil only, with a bottomless middle chunk | every ocean |
+
+  Rivers, stony peaks and mushroom fields are in no class and get no surface deposits. Without Create: Diesel
+  Generators, a class's other ores take over oil's part. An older config file is kept as
+  `oredeposits-worldgen.before-0.13.json` and replaced.
+- **Empty ring around spawn.** `minDistanceFromSpawn` (5000): no clusters, lava-lake deposits, ravines or oil closer to
+  world spawn than that.
+- **Nether quartz and redstone deposits**, finite and bottomless, with their own rich cobblestone. Quartz-rich gives 1
+  quartz plus a 50% second one (millstone: 1); redstone-rich gives 4 redstone plus 2 more at 50% each (millstone: 3).
+- **Ravines** (ocean trenches) pick from all seven minerals with equal chances.
+- **Drill storage.** 27 slots in the drill, shown in its screen. What it digs goes in there first and is then moved into
+  containers on its four sides; hoppers and funnels can also pull from it. It drops its contents when broken.
+- **Auger Shafts** (Create Simulated, part of Aeronautics). An auger on the drill's back powers it and pulls the ore out.
+  Augers only lift in one direction of rotation; goggles and the drill screen say so if it needs reversing.
+- **Prospector's Radar**, formerly the Deposit Scanner (same item id, so old ones keep working). Scans
+  `scanner.areaChunks` (16, so 16x16) chunks and names the mineral. Recipe with Create: Radars: radar bearing, radar
+  receiver, Geophysical Radar Plate and 2 electron tubes; without it the old recipe stays.
+- **Geophysical Radar Plate** (only with Create: Radars): 1 radar plate, 2 andesite alloy, 2 redstone, 4 observers.
+  Counts as a radar plate. With at least one in a radar (bearing or sky radar), linked monitors also draw the chunk grid,
+  a dot per deposit coloured by mineral (white rim: bottomless) and oil chunks as shaded squares. The monitor's own
+  screen adds a legend and names what you hover. It is drawn through Create: Radars' public monitor API.
+  - Both radars read an index of deposits saved with the world. It knows every chunk that has been loaded since this
+    version was installed, and nothing about chunks that were never generated.
+- **Oil fields** (Create: Diesel Generators). A mixin answers its "how much oil does this untouched chunk have" with our
+  fields: a middle chunk plus 2 to 4 of the chunks around it. Chunks that were already pumped keep their saved amount.
+  `oil.control: false` gives oil back to Diesel Generators.
 
 ## 0.12.0 changes
 

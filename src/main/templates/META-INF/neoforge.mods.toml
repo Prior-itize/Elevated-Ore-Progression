@@ -13,6 +13,9 @@ displayURL="${mod_url}"
 logoFile="logo.png"
 description='''${mod_description}'''
 
+[[mixins]]
+config="${mod_id}.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"
@@ -31,5 +34,26 @@ side="BOTH"
 modId="create"
 type="required"
 versionRange="${create_version_range}"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="create_radar"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="createdieselgenerators"
+type="optional"
+versionRange="[0,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="simulated"
+type="optional"
+versionRange="[0,)"
 ordering="AFTER"
 side="BOTH"

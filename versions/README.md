@@ -8,6 +8,7 @@ Mod id is `oredeposits` in every version, so worlds can be upgraded in place.
 
 | Version | Date | Jar | Highlights | Source |
 |---|---|---|---|---|
+| [0.13.0](0.13.0/CHANGES.md) | 2027-01-01 | [jar](0.13.0/elevated-ore-progression-neoforge-1.21.1-0.13.0.jar) | Biome classes, quartz and redstone, oil, drill storage, augers, Geophysical Radar Plate | `a928451` |
 | [0.12.0](0.12.0/CHANGES.md) | 2027-01-01 | [jar](0.12.0/elevated-ore-progression-neoforge-1.21.1-0.12.0.jar) | No metal farming, Riptide off, `/disable` | `abca220` |
 | [0.11.0](0.11.0/CHANGES.md) | 2026-11-29 | [jar](0.11.0/elevated-ore-progression-neoforge-1.21.1-0.11.0.jar) | Trench regions, millstone nuggets | `15ef5c8` |
 | [0.10.0](0.10.0/CHANGES.md) | 2026-11-29 | [jar](0.10.0/elevated-ore-progression-neoforge-1.21.1-0.10.0.jar) | Deposit Scanner, first CurseForge release | `390a65a` |

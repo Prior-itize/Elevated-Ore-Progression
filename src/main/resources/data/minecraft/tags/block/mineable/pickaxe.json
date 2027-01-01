@@ -11,12 +11,22 @@
     "oredeposits:bottomless_andesite_deposit",
     "oredeposits:zinc_deposit",
     "oredeposits:bottomless_zinc_deposit",
+    "oredeposits:quartz_deposit",
+    "oredeposits:bottomless_quartz_deposit",
+    "oredeposits:redstone_deposit",
+    "oredeposits:bottomless_redstone_deposit",
     "oredeposits:deposit_drill",
     "oredeposits:incomplete_drill",
     "oredeposits:iron_rich_cobblestone",
     "oredeposits:copper_rich_cobblestone",
     "oredeposits:gold_rich_cobblestone",
     "oredeposits:andesite_rich_cobblestone",
-    "oredeposits:zinc_rich_cobblestone"
+    "oredeposits:zinc_rich_cobblestone",
+    "oredeposits:quartz_rich_cobblestone",
+    "oredeposits:redstone_rich_cobblestone",
+    {
+      "id": "oredeposits:geophysical_radar_plate",
+      "required": false
+    }
   ]
 }

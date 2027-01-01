@@ -1,17 +1,19 @@
 package io.github.prioritize.oredeposits.drill;
 
-import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
- * Finds an inventory next to the drill and inserts into it through the NeoForge item handler capability, so
+ * Finds the inventories next to the drill through the NeoForge item handler capability, so
  * vaults, barrels, chests and modded containers all work without hard-coding classes.
  */
 public final class DrillOutput {
@@ -27,24 +29,23 @@ public final class DrillOutput {
         return result;
     }
 
-    /** @return the first adjacent handler that fully accepts {@code stack}, or null if none can. */
-    @Nullable
-    public static IItemHandler findAccepting(Level level, BlockPos drillPos, Direction facing, ItemStack stack) {
+    /** The inventories touching the four sides of the drill. */
+    public static List<IItemHandler> containers(Level level, BlockPos drillPos, Direction facing) {
+        List<IItemHandler> out = new ArrayList<>(4);
         for (Direction side : outputSides(facing)) {
             BlockPos target = drillPos.relative(side);
             if (!level.isLoaded(target))
                 continue;
             IItemHandler handler = level.getCapability(Capabilities.ItemHandler.BLOCK, target, side.getOpposite());
-            if (handler == null)
-                continue;
-            if (ItemHandlerHelper.insertItemStacked(handler, stack.copy(), true).isEmpty())
-                return handler;
+            if (handler != null)
+                out.add(handler);
         }
-        return null;
+        return out;
     }
 
-    /** Inserts for real. Call only after {@link #findAccepting} returned this handler in the same tick. */
-    public static void insert(IItemHandler handler, ItemStack stack) {
-        ItemHandlerHelper.insertItemStacked(handler, stack.copy(), false);
+    /** Create Simulated's Auger Shaft and Auger Cog, by id so that mod stays optional. */
+    public static boolean isAuger(BlockState state) {
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
+        return id.getNamespace().equals("simulated") && (id.getPath().equals("auger_shaft") || id.getPath().equals("auger_cog"));
     }
 }

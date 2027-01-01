@@ -1,5 +1,8 @@
 package io.github.prioritize.oredeposits.scanner;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import io.github.prioritize.oredeposits.OreDepositsMod;
 
 import io.netty.buffer.ByteBuf;
@@ -8,41 +11,34 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 
 /**
- * Server to client: deposits in the scanned square. {@code minX/minZ} is the square's north-west corner (block
- * coordinates), {@code size} its width in blocks. Each entry packs dx (8 bits), dz (8 bits), kind (3 bits: size tier
- * 0-3, or 4 for bottomless) and y + 2048 (12 bits).
+ * Server to client: deposits in the square the handheld radar scanned. {@code minX/minZ} is the square's north-west
+ * corner (block coordinates) and {@code size} its width in blocks.
  */
-public record ScanResultPayload(int minX, int minZ, int size, int[] entries) implements CustomPacketPayload {
+public record ScanResultPayload(int minX, int minZ, int size, List<Dot> dots) implements CustomPacketPayload {
     public static final Type<ScanResultPayload> TYPE = new Type<>(OreDepositsMod.id("scan_result"));
     public static final int KIND_BOTTOMLESS = 4;
 
-    public static final StreamCodec<ByteBuf, ScanResultPayload> CODEC = StreamCodec.of(
-            (buf, p) -> {
-                ByteBufCodecs.VAR_INT.encode(buf, p.minX);
-                ByteBufCodecs.VAR_INT.encode(buf, p.minZ);
-                ByteBufCodecs.VAR_INT.encode(buf, p.size);
-                ByteBufCodecs.VAR_INT.encode(buf, p.entries.length);
-                for (int e : p.entries)
-                    buf.writeInt(e);
-            },
-            buf -> {
-                int minX = ByteBufCodecs.VAR_INT.decode(buf), minZ = ByteBufCodecs.VAR_INT.decode(buf);
-                int size = ByteBufCodecs.VAR_INT.decode(buf);
-                int n = Math.min(ByteBufCodecs.VAR_INT.decode(buf), 4096);
-                int[] entries = new int[n];
-                for (int i = 0; i < n; i++)
-                    entries[i] = buf.readInt();
-                return new ScanResultPayload(minX, minZ, size, entries);
-            });
-
-    public static int pack(int dx, int dz, int kind, int y) {
-        return (dx & 0xFF) | (dz & 0xFF) << 8 | (kind & 0x7) << 16 | ((y + 2048) & 0xFFF) << 19;
+    /** A deposit, {@code dx/dz} blocks from the corner the list is measured from. {@code mineral} is an ordinal. */
+    public record Dot(int dx, int dz, int y, int kind, int mineral) {
+        public static final StreamCodec<ByteBuf, Dot> CODEC = StreamCodec.of((buf, d) -> {
+            ByteBufCodecs.VAR_INT.encode(buf, d.dx);
+            ByteBufCodecs.VAR_INT.encode(buf, d.dz);
+            buf.writeShort(d.y);
+            buf.writeByte(d.kind | d.mineral << 4);
+        }, buf -> {
+            int dx = ByteBufCodecs.VAR_INT.decode(buf), dz = ByteBufCodecs.VAR_INT.decode(buf), y = buf.readShort();
+            int packed = buf.readUnsignedByte();
+            return new Dot(dx, dz, y, packed & 15, packed >> 4);
+        });
+        public static final StreamCodec<ByteBuf, List<Dot>> LIST = CODEC.apply(ByteBufCodecs.collection(ArrayList::new));
     }
 
-    public static int dx(int e) { return e & 0xFF; }
-    public static int dz(int e) { return (e >> 8) & 0xFF; }
-    public static int kind(int e) { return (e >> 16) & 0x7; }
-    public static int y(int e) { return ((e >>> 19) & 0xFFF) - 2048; }
+    public static final StreamCodec<ByteBuf, ScanResultPayload> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, ScanResultPayload::minX,
+            ByteBufCodecs.VAR_INT, ScanResultPayload::minZ,
+            ByteBufCodecs.VAR_INT, ScanResultPayload::size,
+            Dot.LIST, ScanResultPayload::dots,
+            ScanResultPayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

@@ -1,6 +1,7 @@
 package io.github.prioritize.oredeposits.registry;
 
 import io.github.prioritize.oredeposits.OreDepositsMod;
+import io.github.prioritize.oredeposits.compat.RadarCompat;
 import io.github.prioritize.oredeposits.mineral.Mineral;
 
 import net.minecraft.core.registries.Registries;
@@ -21,6 +22,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.DEPOSIT_DRILL.get());
                         output.accept(ModItems.INCOMPLETE_DRILL.get());
                         output.accept(ModItems.DEPOSIT_SCANNER.get());
+                        if (RadarCompat.plateItem != null)
+                            output.accept(RadarCompat.plateItem.get());
                         output.accept(ModItems.DRILL_CORE.get());
                         output.accept(ModItems.DIAMOND_DRILL_BIT.get());
                         for (Mineral m : Mineral.values()) output.accept(ModItems.DEPOSIT_ITEMS.get(m).get());

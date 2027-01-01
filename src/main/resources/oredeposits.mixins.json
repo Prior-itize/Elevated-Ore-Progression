@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "io.github.prioritize.oredeposits.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "io.github.prioritize.oredeposits.mixin.OptionalMixins",
+  "mixins": [
+    "OilChunksMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

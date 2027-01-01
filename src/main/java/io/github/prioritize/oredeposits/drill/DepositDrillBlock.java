@@ -80,6 +80,8 @@ public class DepositDrillBlock extends DirectionalKineticBlock implements IBE<De
         tooltip.add(Component.translatable("oredeposits.drill.bit.hint").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("oredeposits.drill.tooltip.1").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("oredeposits.drill.tooltip.2").withStyle(ChatFormatting.GRAY));
+        if (net.neoforged.fml.ModList.get().isLoaded("simulated"))
+            tooltip.add(Component.translatable("oredeposits.drill.tooltip.auger").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("oredeposits.drill.tooltip.3").withStyle(ChatFormatting.GRAY));
     }
 

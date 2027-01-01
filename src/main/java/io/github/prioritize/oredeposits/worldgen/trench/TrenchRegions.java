@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
+import io.github.prioritize.oredeposits.worldgen.DepositRolls;
 import io.github.prioritize.oredeposits.worldgen.WorldgenConfig;
 
 import net.minecraft.core.Holder;
@@ -50,7 +51,7 @@ public final class TrenchRegions {
         return c == null ? null : trenchFor(centre, c.seed(), c.gen(), c.random(), c.height(), c.biomes());
     }
 
-    private record Key(int gen, long seed, int rx, int rz, int n) {}
+    private record Key(int gen, long seed, int rx, int rz, int n, long spawn, int ring) {}
 
     private static final Map<Key, Optional> CACHE = new ConcurrentHashMap<>();
 
@@ -97,7 +98,8 @@ public final class TrenchRegions {
     /** The first place in the region (in a seeded order) with deep enough water in an allowed biome. */
     private static Spot spot(int rx, int rz, int n, long seed, ChunkGenerator gen, RandomState random,
                              LevelHeightAccessor height, Predicate<Holder<Biome>> biomes, WorldgenConfig.Trench cfg) {
-        Key key = new Key(System.identityHashCode(gen), seed, rx, rz, n);
+        net.minecraft.core.BlockPos spawn = DepositRolls.currentSpawn();
+        Key key = new Key(System.identityHashCode(gen), seed, rx, rz, n, spawn.asLong(), WorldgenConfig.get().minDistanceFromSpawn());
         Optional cached = CACHE.get(key);
         if (cached != null)
             return cached.spot();
@@ -115,6 +117,8 @@ public final class TrenchRegions {
             offsets.set(j, offsets.get(i));
             offsets.set(i, o);
             int x = ((rx * n + mid + o[0]) << 4) + 8, z = ((rz * n + mid + o[1]) << 4) + 8;
+            if (!DepositRolls.farFromSpawn(spawn, x, z, DepositRolls.MARGIN))
+                continue; // no deposits near spawn
             int floor = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, height, random) - 1;
             int surface = gen.getFirstOccupiedHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, height, random) - 1;
             if (surface - floor < cfg.minWaterDepth())

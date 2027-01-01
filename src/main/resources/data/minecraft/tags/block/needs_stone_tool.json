@@ -10,6 +10,10 @@
     "oredeposits:andesite_deposit",
     "oredeposits:bottomless_andesite_deposit",
     "oredeposits:zinc_deposit",
-    "oredeposits:bottomless_zinc_deposit"
+    "oredeposits:bottomless_zinc_deposit",
+    "oredeposits:quartz_deposit",
+    "oredeposits:bottomless_quartz_deposit",
+    "oredeposits:redstone_deposit",
+    "oredeposits:bottomless_redstone_deposit"
   ]
 }

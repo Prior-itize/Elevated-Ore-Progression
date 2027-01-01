@@ -8,8 +8,11 @@ import io.github.prioritize.oredeposits.deposit.DepositBlock;
 import io.github.prioritize.oredeposits.deposit.DepositBlockEntity;
 import io.github.prioritize.oredeposits.deposit.DepositTier;
 import io.github.prioritize.oredeposits.mineral.Mineral;
+import io.github.prioritize.oredeposits.registry.ModBlocks;
 import io.github.prioritize.oredeposits.registry.ModItems;
 import io.github.prioritize.oredeposits.worldgen.DepositClusterFeature;
+import io.github.prioritize.oredeposits.worldgen.DepositRolls;
+import io.github.prioritize.oredeposits.worldgen.OilFields;
 import io.github.prioritize.oredeposits.worldgen.WorldgenConfig;
 
 import net.minecraft.core.BlockPos;
@@ -29,18 +32,149 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public class WorldgenGameTests {
 
+    private static void expect(GameTestHelper h, String biomes, double oil, Object... ores) {
+        WorldgenConfig cfg = WorldgenConfig.defaults();
+        var registry = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        java.util.Map<Mineral, Double> want = new java.util.EnumMap<>(Mineral.class);
+        for (int i = 0; i < ores.length; i += 2)
+            want.put((Mineral) ores[i], ((Integer) ores[i + 1]).doubleValue());
+        for (String id : biomes.split(" ")) {
+            var key = net.minecraft.resources.ResourceKey.create(Registries.BIOME, net.minecraft.resources.ResourceLocation.parse(id));
+            var holder = registry.getHolder(key);
+            if (holder.isEmpty()) {
+                h.assertTrue(id.equals("pale_garden") || id.equals("sulfur_caves"), "unknown biome " + id); // Vanilla Backport
+                continue;
+            }
+            var entry = want.containsKey(Mineral.REDSTONE) ? cfg.forCaveBiome(holder.get()) : cfg.forBiome(holder.get());
+            h.assertTrue(entry != null && entry.ores().equals(want) && entry.oil() == oil, id + " has " + entry);
+            h.assertTrue(entry.clusterChance() > 0 && entry.clusterChance() <= 0.02, id + " chance " + entry.clusterChance());
+        }
+    }
+
+    /** The biome classes as requested for 0.13.0. */
     @GameTest(template = "empty")
-    public static void defaultBiomeTableIsSparse(GameTestHelper h) {
+    public static void biomeClassesMatchTheList(GameTestHelper h) {
+        expect(h, "badlands desert eroded_badlands wooded_badlands", 70, Mineral.GOLD, 30);
+        expect(h, "bamboo_jungle sparse_jungle jungle savanna savanna_plateau windswept_savanna mangrove_swamp", 0,
+                Mineral.COPPER, 80, Mineral.IRON, 10, Mineral.GOLD, 10);
+        expect(h, "beach plains sunflower_plains dark_forest flower_forest forest pale_garden birch_forest old_growth_birch_forest "
+                + "cherry_grove meadow", 0, Mineral.IRON, 90, Mineral.ANDESITE, 10);
+        expect(h, "old_growth_pine_taiga old_growth_spruce_taiga taiga stony_shore windswept_forest windswept_gravelly_hills "
+                + "windswept_hills swamp", 0, Mineral.ZINC, 80, Mineral.IRON, 10, Mineral.ANDESITE, 10);
+        expect(h, "snowy_beach ice_spikes snowy_plains grove snowy_slopes snowy_taiga frozen_peaks jagged_peaks", 0,
+                Mineral.IRON, 20, Mineral.QUARTZ, 80);
+        expect(h, "deep_dark dripstone_caves lush_caves sulfur_caves", 0, Mineral.REDSTONE, 100);
+        expect(h, "ocean deep_ocean warm_ocean frozen_ocean deep_lukewarm_ocean", 100);
         WorldgenConfig cfg = WorldgenConfig.defaults();
         var biomes = h.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        var plains = cfg.forBiome(biomes.getHolderOrThrow(Biomes.PLAINS));
-        h.assertTrue(plains != null && plains.ores().containsKey(Mineral.IRON), "plains should spawn iron");
-        h.assertTrue(plains.clusterChance() <= 0.02, "default chance too high: " + plains.clusterChance());
-        var windswept = cfg.forBiome(biomes.getHolderOrThrow(Biomes.WINDSWEPT_SAVANNA));
-        h.assertTrue(windswept != null && windswept.ores().size() == 2, "windswept savanna should mix gold and copper");
-        h.assertTrue(cfg.forBiome(biomes.getHolderOrThrow(Biomes.DEEP_OCEAN)) == null, "no surface deposits in oceans");
-        h.assertTrue(cfg.forBiome(biomes.getHolderOrThrow(Biomes.GROVE)).clusterChance() == 0, "grove is listed but off");
+        h.assertTrue(cfg.forBiome(biomes.getHolderOrThrow(Biomes.RIVER)).clusterChance() == 0, "rivers are in no class");
+        h.assertTrue(cfg.trench().ores().size() == Mineral.values().length
+                && new java.util.HashSet<>(cfg.trench().ores().values()).size() == 1, "ravines should hold every mineral equally");
         h.succeed();
+    }
+
+    /** Percentages come out of the rolls, and without Diesel Generators the other ores take oil's part. */
+    @GameTest(template = "empty")
+    public static void rollsFollowThePercentages(GameTestHelper h) {
+        WorldgenConfig cfg = WorldgenConfig.defaults();
+        var desert = cfg.forBiome(h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.DESERT));
+        int oil = 0, n = 20000;
+        for (int i = 0; i < n; i++) {
+            double pick = DepositRolls.unit(99, i, -i * 3, 2);
+            if (DepositRolls.roll(cfg, desert, 0, pick, true).oil())
+                oil++;
+            h.assertTrue(DepositRolls.roll(cfg, desert, 0, pick, false).mineral() == Mineral.GOLD, "only gold without oil");
+        }
+        h.assertTrue(Math.abs(oil / (double) n - 0.7) < 0.02, "oil share " + oil / (double) n);
+        h.assertTrue(DepositRolls.roll(cfg, desert, desert.clusterChance(), 0.5, true) == null, "chance ignored");
+        h.succeed();
+    }
+
+    /** Nothing within 5,000 blocks of spawn, but rolls outside that ring. */
+    @GameTest(template = "empty")
+    public static void spawnRingIsEmpty(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos spawn = level.getSharedSpawnPos();
+        int outside = 0;
+        for (int cx = -500; cx < 500; cx++)
+            for (int cz = 0; cz < 20; cz++) {
+                int x = spawn.getX() + cx * 16, z = spawn.getZ() + cz * 16;
+                if (DepositRolls.at(level, x >> 4, z >> 4) == null)
+                    continue;
+                double dist = Math.hypot(x - spawn.getX(), z - spawn.getZ());
+                h.assertTrue(dist >= 5000, "a cluster " + dist + " blocks from spawn");
+                outside++;
+            }
+        h.assertTrue(outside > 0, "no clusters outside the ring either");
+        h.succeed();
+    }
+
+    /** Oil fields: a full middle chunk, two to four neighbours with less. */
+    @GameTest(template = "empty")
+    public static void oilFieldsHaveRicherMiddles(GameTestHelper h) {
+        for (int i = 0; i < 50; i++) {
+            int around = 0, middle = OilFields.share(5, i * 10, 3, 0, 0, false);
+            h.assertTrue(middle >= 7_000_000 && middle <= 9_500_000, "middle " + middle);
+            h.assertTrue(OilFields.share(5, i * 10, 3, 0, 0, true) == OilFields.BOTTOMLESS, "ocean middles are bottomless");
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    int share = dx == 0 && dz == 0 ? 0 : OilFields.share(5, i * 10, 3, dx, dz, false);
+                    h.assertTrue(share < middle, "neighbour richer than the middle");
+                    if (share > 0)
+                        around++;
+                }
+            h.assertTrue(around >= 2 && around <= 4, around + " chunks around the middle");
+        }
+        h.succeed();
+    }
+
+    /** The cave version of a cluster, in a carved cave: on its floor, not on the surface. */
+    @GameTest(template = "empty")
+    public static void caveClusterSitsOnTheCaveFloor(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos origin = h.absolutePos(BlockPos.ZERO);
+        int cx = (origin.getX() & ~15) + 6008, cz = (origin.getZ() & ~15) + 6008, y = 100;
+        for (int x = cx - 24; x <= cx + 24; x++)
+            for (int z = cz - 24; z <= cz + 24; z++)
+                for (int dy = -6; dy <= 8; dy++) // a slab of rock with a flat cave in it, floating above the flat world
+                    level.setBlock(new BlockPos(x, y + dy, z), (dy >= 1 && dy <= 6 ? net.minecraft.world.level.block.Blocks.CAVE_AIR
+                            : net.minecraft.world.level.block.Blocks.DRIPSTONE_BLOCK).defaultBlockState(), 2);
+        boolean placed = DepositClusterFeature.placeCaveCluster(level, RandomSource.create(3), Mineral.REDSTONE,
+                new BlockPos(cx, y, cz), WorldgenConfig.defaults().cluster());
+        h.assertTrue(placed, "nothing placed");
+        int found = 0;
+        for (BlockPos p : BlockPos.betweenClosed(cx - 24, y - 6, cz - 24, cx + 24, y + 9, cz + 24))
+            if (level.getBlockState(p).getBlock() instanceof DepositBlock d) {
+                h.assertTrue(d.mineral() == Mineral.REDSTONE && p.getY() <= y && p.getY() > y - 6, d + " at y offset " + (p.getY() - y));
+                found++;
+            }
+        h.assertTrue(found >= 2, "only " + found + " deposits");
+        h.succeed();
+    }
+
+    /** The radars' index notices deposits that are placed and removed, and the scan reads it. */
+    @GameTest(template = "empty", timeoutTicks = 60)
+    public static void radarIndexFollowsDeposits(GameTestHelper h) {
+        BlockPos finite = new BlockPos(1, 1, 1), bottomless = new BlockPos(3, 1, 3);
+        h.setBlock(finite, ModBlocks.DEPOSITS.get(Mineral.ZINC).get());
+        h.setBlock(bottomless, ModBlocks.BOTTOMLESS_DEPOSITS.get(Mineral.QUARTZ).get());
+        h.runAfterDelay(3, () -> {
+            h.assertTrue(scanFinds(h, finite, Mineral.ZINC) && scanFinds(h, bottomless, Mineral.QUARTZ), "not in the scan");
+            h.setBlock(finite, net.minecraft.world.level.block.Blocks.STONE);
+        });
+        h.runAfterDelay(8, () -> {
+            h.assertTrue(!scanFinds(h, finite, Mineral.ZINC), "removed deposit still shows");
+            h.assertTrue(scanFinds(h, bottomless, Mineral.QUARTZ), "other deposit lost");
+            h.succeed();
+        });
+    }
+
+    private static boolean scanFinds(GameTestHelper h, BlockPos rel, Mineral mineral) {
+        BlockPos pos = h.absolutePos(rel);
+        var scan = io.github.prioritize.oredeposits.scanner.DepositScanner.scan(h.getLevel(), pos, 16, true);
+        h.assertTrue(scan.size() == 256 && pos.getX() - scan.minX() >= 120 && pos.getX() - scan.minX() < 136, "scan not centred");
+        return scan.dots().stream().anyMatch(d -> scan.minX() + d.dx() == pos.getX() && scan.minZ() + d.dz() == pos.getZ()
+                && d.y() == pos.getY() && d.mineral() == mineral.ordinal());
     }
 
     /** A forced cluster far from other tests: one big deposit in the middle, smaller ones around it, one per crater. */
@@ -107,7 +241,7 @@ public class WorldgenGameTests {
         int n = WorldgenConfig.get().trench().regionChunks();
         int groups = 0, groupsWithWater = 0, trenches = 0, regionsWithWater = 0;
         io.github.prioritize.oredeposits.worldgen.trench.TrenchRegions.clearCache();
-        for (int gx = 0; gx < 4; gx++)
+        for (int gx = 12; gx < 16; gx++) // well outside the empty ring around spawn
             for (int gz = 0; gz < 4; gz++) {
                 int inGroup = 0;
                 boolean water = false;
@@ -144,7 +278,7 @@ public class WorldgenGameTests {
         h.succeed();
     }
 
-    /** Milling rich cobblestone gives 6 to 12 nuggets (andesite has no nugget and gives 2 andesite). */
+    /** Milling rich cobblestone gives 6 to 12 nuggets (minerals without nuggets give a fixed amount of themselves). */
     @GameTest(template = "empty")
     public static void millingRichCobblestoneGivesSixToTwelveNuggets(GameTestHelper h) {
         var recipes = h.getLevel().getRecipeManager();
@@ -161,8 +295,9 @@ public class WorldgenGameTests {
                 lo = Math.min(lo, count);
                 hi = Math.max(hi, count);
             }
-            if (m == Mineral.ANDESITE)
-                h.assertTrue(lo == 2 && hi == 2, "andesite should mill into 2, got " + lo + ".." + hi);
+            int fixed = m == Mineral.ANDESITE ? 2 : m == Mineral.QUARTZ ? 1 : m == Mineral.REDSTONE ? 3 : 0;
+            if (fixed > 0)
+                h.assertTrue(lo == fixed && hi == fixed, m.id() + " should mill into " + fixed + ", got " + lo + ".." + hi);
             else
                 h.assertTrue(lo >= 6 && hi <= 12 && lo <= 7 && hi >= 11, m.id() + " milled into " + lo + ".." + hi);
         }

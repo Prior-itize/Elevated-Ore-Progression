@@ -26,5 +26,10 @@ public final class ModBlockEntities {
                     (pos, state) -> new DepositDrillBlockEntity(ModBlockEntities.DEPOSIT_DRILL.get(), pos, state),
                     ModBlocks.DEPOSIT_DRILL.get()).build(null));
 
+    public static void registerCapabilities(net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, DEPOSIT_DRILL.get(),
+                (drill, side) -> drill.getStorage().output());
+    }
+
     private ModBlockEntities() {}
 }

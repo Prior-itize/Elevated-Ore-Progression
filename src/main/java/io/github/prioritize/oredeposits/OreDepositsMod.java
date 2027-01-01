@@ -37,6 +37,7 @@ public class OreDepositsMod {
             DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MOD_ID);
 
     public OreDepositsMod(IEventBus modBus, ModContainer container) {
+        io.github.prioritize.oredeposits.compat.RadarCompat.register();
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
@@ -55,6 +56,9 @@ public class OreDepositsMod {
         modBus.addListener(this::commonSetup);
         modBus.addListener(io.github.prioritize.oredeposits.scanner.DepositScanner::registerPayloads);
         NeoForge.EVENT_BUS.addListener(io.github.prioritize.oredeposits.scanner.DepositScanner::onPlayerTick);
+        NeoForge.EVENT_BUS.addListener(io.github.prioritize.oredeposits.scanner.DepositIndex::onChunkLoad);
+        NeoForge.EVENT_BUS.addListener(io.github.prioritize.oredeposits.scanner.DepositIndex::onLevelTick);
+        modBus.addListener(ModBlockEntities::registerCapabilities);
         modBus.addListener((ModConfigEvent.Loading e) -> {
             if (e.getConfig().getSpec() == Config.SPEC)
                 Config.migrate();

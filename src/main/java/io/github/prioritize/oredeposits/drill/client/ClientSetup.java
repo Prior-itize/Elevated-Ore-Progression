@@ -23,6 +23,14 @@ public final class ClientSetup {
                 .factory(DepositDrillVisual::new)
                 .skipVanillaRender(be -> true)
                 .apply();
+        if (io.github.prioritize.oredeposits.compat.RadarCompat.loaded())
+            event.enqueueWork(() -> {
+                try {
+                    io.github.prioritize.oredeposits.compat.radar.GeoRadarOverlay.register();
+                } catch (LinkageError e) {
+                    io.github.prioritize.oredeposits.compat.RadarCompat.warn(e);
+                }
+            });
     }
 
     @SubscribeEvent
